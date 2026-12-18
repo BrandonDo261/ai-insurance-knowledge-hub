@@ -584,10 +584,11 @@ function normFile(f){if(!f||typeof f!=='object')return null;const id=f.id||f.fil
 function textOf(p){if(typeof p==='string')return p;if(!p)return '';for(const k of ['content','text','fileContent','body','markdown'])if(typeof p[k]==='string')return p[k];if(p.items)return p.items.map(textOf).join('\n');return ''}
 const folderIds=s=>[...new Set(String(s||'').split(/[\s,]+/).map(folderId).filter(Boolean))];
 function folderId(u){u=(u||'').trim();return (u.match(/folders\/([-\w]{10,})/)||u.match(/[?&]id=([-\w]{10,})/)||[])[1]||(/^[-\w]{10,}$/.test(u)?u:'')}
-async function listDrive(mcp,fid){const out=[],q=[{id:fid,path:''}],seen=new Set();
+const excl=()=>String(S.config.exclude||'').split(/\n|,/).map(x=>norm(x.trim())).filter(Boolean);
+async function listDrive(mcp,fid){const ex=excl(),skip=n=>ex.some(t=>norm(n).includes(t)),out=[],q=[{id:fid,path:''}],seen=new Set();
  while(q.length&&seen.size<400){const {id,path}=q.shift();if(seen.has(id))continue;seen.add(id);let tok;
   for(let i=0;i<30;i++){const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${id}' in parents and trashed = false`,pageSize:100,excludeContentSnippets:true,...(tok?{pageToken:tok}:{})}));
-   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f)continue;if(/folder/.test(f.mime))q.push({id:f.id,path:path?path+' / '+f.name:f.name});else if(!out.some(o=>o.id===f.id))out.push({...f,path})}
+   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f||skip(f.name))continue;if(/folder/.test(f.mime))q.push({id:f.id,path:path?path+' / '+f.name:f.name});else if(!out.some(o=>o.id===f.id))out.push({...f,path})}
    tok=p.nextPageToken||p.next_page_token;if(!tok||!arr.length)break}}
  return out}
 function b64Blob(b64,type){const s=atob(b64.replace(/^data:[^,]+,/,'')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type})}
@@ -639,6 +640,7 @@ function vSync(){const d=D(),last=d.logs[0]||{},docs=liveDocs(),fl=S.config.fold
   <div class="card grid own" style="align-content:start"><h3>Thư mục Google Drive nguồn</h3>
    <label class="f">Thư mục BHSK rời (mỗi dòng một link thư mục)<textarea id="fB" rows="3" placeholder="https://drive.google.com/drive/folders/…">${esc(fl.BHSK||'')}</textarea></label>
    <label class="f">Thư mục BHNT (mỗi dòng một link thư mục)<textarea id="fN" rows="3" placeholder="https://drive.google.com/drive/folders/…">${esc(fl.BHNT||'')}</textarea></label>
+   <label class="f">Bỏ qua thư mục/file có tên chứa (mỗi dòng một cụm – dùng cho hồ sơ khách hàng, không đưa lên trang công khai)<textarea id="fEx" rows="3">${esc(S.config.exclude||'')}</textarea></label>
    <label class="f">Tự kiểm tra thay đổi khi chị mở ứng dụng, mỗi<select id="fInt">${[[0,'Tắt'],[15,'15 phút'],[30,'30 phút'],[60,'60 phút']].map(([v,t])=>`<option value="${v}" ${+S.config.interval===v?'selected':''}>${t}</option>`).join('')}</select></label>
    <label class="ck"><input type="checkbox" id="fAx" ${S.config.autoExtract!==false?'checked':''}>Tự động AI trích xuất hồ sơ sản phẩm sau khi nhập</label>
    <button class="pri" id="fSave">Lưu cấu hình</button></div>
@@ -652,7 +654,7 @@ function vSync(){const d=D(),last=d.logs[0]||{},docs=liveDocs(),fl=S.config.fold
  const on=(i,f)=>{const e=$('#'+i);if(e)e.onclick=f};on('sNow',()=>syncNow(false));on('sRetry',()=>syncNow(true));on('sTest',testConn);
  on('sHist',e=>{e?.preventDefault?.();$('#synchist').scrollIntoView({behavior:'smooth'})});
  on('fSave',async()=>{if(!guard())return;const B=$('#fB').value.trim(),N=$('#fN').value.trim();if(B&&!folderIds(B).length||N&&!folderIds(N).length)return toast('Link thư mục chưa đúng',1);
-  S.config={...S.config,folders:{BHSK:B,BHNT:N},interval:+$('#fInt').value,autoExtract:$('#fAx').checked};await save('config/main',S.config);toast('Đã lưu cấu hình đồng bộ');schedule()})}
+  S.config={...S.config,folders:{BHSK:B,BHNT:N},exclude:$('#fEx').value.trim(),interval:+$('#fInt').value,autoExtract:$('#fAx').checked};await save('config/main',S.config);toast('Đã lưu cấu hình đồng bộ');schedule()})}
 let timer;function schedule(){clearInterval(timer);if(!S.owner||!S.db||!+S.config.interval)return;const run=()=>{if(!S.syncing&&Date.now()-(S.config.lastSync||0)>S.config.interval*6e4&&(S.config.folders?.BHSK||S.config.folders?.BHNT))syncNow(false)};timer=setInterval(run,6e4);setTimeout(run,8000)}
 
 /* ---------- POSTER ---------- */
