@@ -601,21 +601,41 @@ async function ingestDrive(mcp,f,line,prev){try{
  const r=await storeDoc({name:f.name,text:text2,line,source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,prev,path:f.path});return r.rec.status==='ok'?(r.updated?'updated':'added'):'verify'}
  catch(e){const old=prev||S.docs.find(d=>d.driveId===f.id&&!d.superseded);const id=old?.status==='error'?old.id:uid();
   await S.db.doc('docs/'+id).set({...(old?.status==='error'?Object.fromEntries(Object.entries(old).filter(([k])=>k!=='id')):{title:f.name,fileName:f.name,line:line||'BHSK',insurer:'',productId:'',docType:'Khác',version:(old?.version||0)+1}),source:'drive',url:f.url,driveId:f.id,driveModified:'',status:'error',error:String(e.message||e).slice(0,300),at:Date.now()});return 'error'}}
+async function cleanDupes(){if(!guard())return;if(S.syncing)return toast('Đang đồng bộ – chờ xong rồi dọn',1);
+ if(!await confirmBox('Dọn bản trùng: giữ 1 bản cho mỗi file Drive (tài liệu, poster chờ duyệt) và xóa ảnh lưu thừa không còn dùng. Tiếp tục?'))return;
+ const box=$('#syncLog'),w=t=>{if(box){box.hidden=false;box.textContent+=t+'\n';box.scrollTop=1e9}};if(box)box.textContent='';let nq=0,nd=0,na=0;
+ try{const qs=(await S.db.collection('pqueue').get()).docs.map(d=>({...d.data(),qid:d.id}));const keep=new Map();
+  for(const q of qs){const k=q.driveId||q.qid,o=keep.get(k);if(!o||(!o.assetId&&q.assetId))keep.set(k,q)}
+  const posterDrive=new Set(S.posters.filter(p=>p.driveId).map(p=>p.driveId));
+  for(const q of qs){if(keep.get(q.driveId||q.qid)!==q||posterDrive.has(q.driveId)){await S.db.doc('pqueue/'+q.qid).delete().catch(()=>{});nq++;if(nq%50==0)w(`Đã xóa ${nq} poster trùng…`)}}
+  w(`✓ Hàng chờ poster: xóa ${nq} bản trùng`);
+  const groups={};for(const d of S.docs)if(d.driveId&&!d.superseded)(groups[d.driveId]=groups[d.driveId]||[]).push(d);
+  for(const g of Object.values(groups)){if(g.length<2)continue;g.sort((a,b)=>(a.status==='ok'?0:1)-(b.status==='ok'?0:1)||a.at-b.at);const k=g[0];
+   for(const d of g.slice(1)){for(const p of S.products){let ch=false;const facts=(p.facts||[]).filter(f=>{if(f.doc===d.id){ch=true;return false}return true});const fields={...(p.fields||{})};for(const x of Object.values(fields))if(x.doc===d.id){x.doc=k.id;ch=true}
+     if(ch){p.facts=facts;p.fields=fields;await save('products/'+p.id,{facts,fields},true)}}
+    await S.db.doc('docs/'+d.id).delete().catch(()=>{});await S.db.doc('texts/'+d.id).delete().catch(()=>{});nd++}}
+  w(`✓ Tài liệu: xóa ${nd} bản trùng`);
+  const assets=await use('assets');if(assets){const rest=(await S.db.collection('pqueue').get()).docs.map(d=>d.data());const used=new Set([...S.posters,...S.docs,...rest].map(x=>x.assetId).filter(Boolean));
+   for(let round=0;round<20;round++){const all=(await assets.list()).assets||[];let n0=na;for(const a of all){const id=a.id||a.opaque_id;if(id&&!used.has(id)){try{await assets.delete(id);na++;if(na%50==0)w(`Đã xóa ${na} ảnh thừa…`)}catch(e){}}}if(na===n0)break}
+   w(`✓ Kho ảnh: xóa ${na} ảnh không còn dùng`)}
+  w('Xong. Bấm “Thử đồng bộ lại các file lỗi” để nhập lại các file bị lỗi do kho đầy.');toast('Đã dọn dữ liệu trùng')}
+ catch(e){w('✗ Lỗi khi dọn: '+(e.message||e))}}
 async function syncNow(onlyFailed){if(!guard())return;if(S.syncing)return;const mcp=await use('mcp');
  const box=$('#syncLog'),w=t=>{S.syncLog.push(t);if(box){box.hidden=false;box.textContent=S.syncLog.join('\n');box.scrollTop=1e9}};S.syncLog=[];
  if(!mcp){w('✗ Không dùng được connector Google Drive trong trình duyệt này.');toast('Chưa kết nối Google Drive',1);return}
  const fl=S.config.folders||{};if(!fl.BHSK&&!fl.BHNT){toast('Chưa cấu hình thư mục Drive',1);return}
  if(!onlyFailed&&S.config.syncingAt&&Date.now()-S.config.syncingAt<15*6e4&&!S._mine){toast('Một lần đồng bộ khác đang chạy (tab hoặc thiết bị khác). Thử lại sau ít phút.',1);return}
- S.syncing=true;S._mine=true;drawSyncBtns();try{await save('config/main',{...S.config,syncingAt:Date.now()})}catch(e){}const st={added:0,updated:0,ok:0,failed:0,pending:0,skipped:0,poster:0};w(`Bắt đầu ${onlyFailed?'đồng bộ lại file lỗi':'đồng bộ'} lúc ${today()}`);
+ S.syncing=true;S._mine=true;drawSyncBtns();const tok=uid();try{await save('config/main',{...S.config,syncingAt:Date.now(),syncToken:tok});await new Promise(r=>setTimeout(r,4000))}catch(e){}
+ if(S.config.syncToken&&S.config.syncToken!==tok){S.syncing=false;S._mine=false;drawSyncBtns();toast('Một lần đồng bộ khác vừa bắt đầu – lần này dừng để tránh nhập trùng',1);return}const st={added:0,updated:0,ok:0,failed:0,pending:0,skipped:0,poster:0};w(`Bắt đầu ${onlyFailed?'đồng bộ lại file lỗi':'đồng bộ'} lúc ${today()}`);
  try{for(const line of ['BHSK','BHNT'])for(const fid of folderIds(fl[line])){w(`Quét thư mục ${line} (${fid.slice(0,8)}…)…`);let files;
   try{files=await listDrive(mcp,fid)}catch(e){w(`✗ Không đọc được thư mục ${line}: ${e.message||e}`);st.failed++;continue}
   files=files.filter(f=>!/folder|shortcut/.test(f.mime));w(`  ${files.length} file trong thư mục`);
-  for(const f of files){const ex=S.docs.find(d=>d.driveId===f.id&&!d.superseded)||S.posters.find(p=>p.driveId===f.id&&!p.superseded);
+  for(const f of files){const ex=S.docs.find(d=>d.driveId===f.id&&!d.superseded)||S.posters.find(p=>p.driveId===f.id&&!p.superseded)||S.queue.find(q=>q.driveId===f.id);
    if(onlyFailed){if(!ex||ex.status!=='error')continue}else if(ex&&ex.driveModified&&ex.driveModified===f.modified&&ex.status!=='error'){st.skipped++;continue}
    if(/zip|rar|7z|compressed/.test(f.mime)||/\.(zip|rar|7z)$/i.test(f.name)){if(!ex){const zid=uid();await S.db.doc('docs/'+zid).set({title:f.name.replace(/\.[^.]+$/,''),fileName:f.name,line,insurer:insurers().find(i=>norm(f.name+' '+(f.path||'')).includes(norm(i)))||'',productId:'',docType:'Khác',source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,status:'verify',error:'File nén: hệ thống chưa đọc được bên trong. Giải nén lên Drive (cùng thư mục) rồi đồng bộ lại để nhập từng tài liệu.',version:1,at:Date.now()});st.added++;st.pending++;w(`  • ${f.name}: file nén – chỉ lưu link, cần giải nén`)}else st.skipped++;continue}
    if(/^(video|audio)\//.test(f.mime)){if(!ex){const vid=uid();await S.db.doc('docs/'+vid).set({title:f.name.replace(/\.[^.]+$/,''),fileName:f.name,line,insurer:insurers().find(i=>norm(f.name).includes(norm(i)))||'',productId:'',docType:'Tài liệu đào tạo',source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,status:'ok',error:'',note:'Video: chỉ lưu tên và link, không đọc nội dung',version:1,at:Date.now()});st.added++;st.ok++;w(`  • ${f.name}: video – lưu link`)}else st.skipped++;continue}
    w(`  • ${f.path?f.path+' / ':''}${f.name}…`);const r=await ingestDrive(mcp,f,line,ex&&!onlyFailed&&ex.status!=='error'&&ex.fileName?ex:undefined);
-   if(r==='error'){st.failed++;w('    ✗ lỗi')}else{st.ok++;if(r==='updated')st.updated++;else if(r==='verify')st.pending++;else if(r==='poster')st.poster++;else st.added++;w('    ✓ '+({added:'thêm mới',updated:'cập nhật phiên bản',verify:'đã nhập, chờ xác minh',poster:'poster – chờ duyệt'}[r]))}}}
+   if(r==='error'){st.failed++;w('    ✗ lỗi')}else{if(r==='poster'&&ex?.status==='error'&&ex.id)await S.db.doc('docs/'+ex.id).delete().catch(()=>{});st.ok++;if(r==='updated')st.updated++;else if(r==='verify')st.pending++;else if(r==='poster')st.poster++;else st.added++;w('    ✓ '+({added:'thêm mới',updated:'cập nhật phiên bản',verify:'đã nhập, chờ xác minh',poster:'poster – chờ duyệt'}[r]))}}}
   const lid=uid(),rec={at:Date.now(),source:'Google Drive',added:st.added+st.poster,updated:st.updated,ok:st.ok,failed:st.failed,pending:st.pending,skipped:st.skipped,note:onlyFailed?'Thử lại file lỗi':''};await S.db.doc('sync/'+lid).set(rec);await save('config/main',{...S.config,lastSync:Date.now(),syncingAt:0});
   w(`Hoàn tất: ${st.added+st.poster} mới, ${st.updated} cập nhật, ${st.ok} thành công, ${st.failed} lỗi, ${st.pending} chờ xác minh, ${st.skipped} không đổi.`);toast(st.failed?`Đồng bộ xong, có ${st.failed} lỗi`:'Đồng bộ hoàn tất',st.failed>0)}
  catch(e){w('✗ '+(e.message||e));toast('Đồng bộ lỗi: '+(e.message||e),1)}
@@ -629,7 +649,7 @@ function drawSyncBtns(){const b=$('#sNow');if(b){b.disabled=S.syncing;b.textCont
 function vSync(){const d=D(),last=d.logs[0]||{},docs=liveDocs(),fl=S.config.folders||{};
  page(`<div class="wrap grid">
  <div class="row between"><div><h1>Data Sync Center</h1><p class="muted" style="margin:6px 0 0">Trung tâm đồng bộ dữ liệu · nguồn → hệ thống tra cứu</p></div>
-  <div class="row own"><button class="pri" id="sNow">Đồng bộ ngay</button><button id="sTest">Kiểm tra kết nối</button><button class="ghost" id="sRetry">Thử đồng bộ lại các file lỗi</button><a href="#synchist"><button class="ghost" type="button" id="sHist">Xem lịch sử đồng bộ</button></a></div></div>
+  <div class="row own"><button class="pri" id="sNow">Đồng bộ ngay</button><button id="sTest">Kiểm tra kết nối</button><button class="ghost" id="sRetry">Thử đồng bộ lại các file lỗi</button><button class="ghost" id="sClean">Dọn dữ liệu trùng</button><a href="#synchist"><button class="ghost" type="button" id="sHist">Xem lịch sử đồng bộ</button></a></div></div>
  <div class="kpis">
   <div class="kpi"><b style="font-size:18px;padding:6px 0">${last.at?fdate(last.at):'Chưa có'}</b><span>Đồng bộ gần nhất</span></div>
   <div class="kpi good"><b>${last.added??0}</b><span>File mới được thêm</span></div><div class="kpi"><b>${last.updated??0}</b><span>File được cập nhật</span></div>
@@ -651,7 +671,7 @@ function vSync(){const d=D(),last=d.logs[0]||{},docs=liveDocs(),fl=S.config.fold
  <div class="card" id="synchist"><h3>Lịch sử đồng bộ</h3>${d.logs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Thời điểm</th><th>Nguồn</th><th>Mới</th><th>Cập nhật</th><th>Thành công</th><th>Lỗi</th><th>Chờ xác minh</th><th>Không đổi</th><th>Ghi chú</th></tr></thead><tbody>${d.logs.map(l=>`<tr><td>${fdate(l.at)}</td><td>${esc(l.source)}</td><td>${l.added}</td><td>${l.updated}</td><td>${l.ok}</td><td>${l.failed?`<b style="color:var(--red)">${l.failed}</b>`:0}</td><td>${l.pending}</td><td>${l.skipped??''}</td><td>${esc(l.note||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Chưa có lần đồng bộ nào.</p>'}
   ${docs.filter(x=>x.status==='error').length?`<h3 style="margin-top:16px">File lỗi</h3>${docTable(docs.filter(x=>x.status==='error'))}`:''}</div></div>`);
  drawSyncBtns();bindCommon();bindDocTable();
- const on=(i,f)=>{const e=$('#'+i);if(e)e.onclick=f};on('sNow',()=>syncNow(false));on('sRetry',()=>syncNow(true));on('sTest',testConn);
+ const on=(i,f)=>{const e=$('#'+i);if(e)e.onclick=f};on('sNow',()=>syncNow(false));on('sRetry',()=>syncNow(true));on('sTest',testConn);on('sClean',cleanDupes);
  on('sHist',e=>{e?.preventDefault?.();$('#synchist').scrollIntoView({behavior:'smooth'})});
  on('fSave',async()=>{if(!guard())return;const B=$('#fB').value.trim(),N=$('#fN').value.trim();if(B&&!folderIds(B).length||N&&!folderIds(N).length)return toast('Link thư mục chưa đúng',1);
   S.config={...S.config,folders:{BHSK:B,BHNT:N},exclude:$('#fEx').value.trim(),interval:+$('#fInt').value,autoExtract:$('#fAx').checked};await save('config/main',S.config);toast('Đã lưu cấu hình đồng bộ');schedule()})}
