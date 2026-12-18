@@ -261,6 +261,14 @@ const D=()=>S.demo?DEMO:S;
 const prod=id=>D().products.find(p=>p.id===id);
 const docById=id=>D().docs.find(d=>d.id===id);
 const liveDocs=()=>D().docs.filter(d=>!d.superseded);
+const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const hasW=(hay,t)=>new RegExp('(^|[^a-z0-9])'+reEsc(t)).test(hay);
+const cntW=(hay,t)=>(hay.match(new RegExp('(^|[^a-z0-9])'+reEsc(t),'g'))||[]).length;
+const INS_RULES=[['BIC',/(^|[^a-z0-9])bic([^a-z0-9]|$)/],['VBI',/(^|[^a-z0-9])vbi/],['MIC',/(^|[^a-z0-9])mic([^a-z0-9]|$)/],['Bảo Việt',/bao[ _-]*viet/],['PVI',/(^|[^a-z0-9])pvi([^a-z0-9]|$)/],['PTI',/(^|[^a-z0-9])pti([^a-z0-9]|$)/],['Bảo Minh',/bao[ _-]*minh/],['MSIG',/msig/],['Generali',/generali/],['Techcom',/techcom|tcgi|tcbi|\(tech\)|^tech([^a-z0-9]|$)/],['OPES',/(^|[^a-z0-9])opes([^a-z0-9]|$)/],['Tasco',/tasco|(^|[^a-z0-9])xba([^a-z0-9]|$)/],['Cathay',/cathay/],['Phú Hưng',/phu[ _-]*hung/],['AIA',/(^|[^a-z0-9])aia([^a-z0-9]|$)/],['Manulife',/manulife/],['Liberty',/liberty/],['PJICO',/pjico/],['Bảo Long',/bao[ _-]*long/],['Hùng Vương',/hung[ _-]*vuong/]];
+function insurerFromPath(path,name){const segs=String(path||'').split(' / ').reverse();for(const sg of segs){const n=norm(sg);for(const [ins,re] of INS_RULES)if(re.test(n))return ins}return ''}
+const PSTOP=new Set(['bao','hiem','bh','bhsk','suc','khoe','cham','soc','y','te','chuong','trinh','ban','le','toan','dien','cssk','ca','nhan','goi','moi','va','cao','cap','tech']);
+function canon(name,insurer){const insK=norm(insurer||'').replace(/[^a-z0-9]+/g,'');let base=norm(name).replace(/\([^)]*\)/g,' ');if(base.replace(/[^a-z0-9]/g,'').length<3)base=norm(name);let n=base.replace(/[^a-z0-9]+/g,' ');for(const t of norm(insurer||'').split(/\s+/).filter(Boolean))n=n.replace(new RegExp('(^| )'+reEsc(t)+'( |$)','g'),' ');
+ n=n.replace(/(^| )(19|20)\d\d( |$)/g,' ').replace(/(^| )goi \w+/g,' ');const strip=k=>insK&&k.startsWith(insK)&&k.length>insK.length+2?k.slice(insK.length):k;let k=strip(n.split(/\s+/).filter(w=>w&&!PSTOP.has(w)).join(''));if(k.length<3)k=strip(n.replace(/\s+/g,''));return k.length>=3?k:norm(name).replace(/[^a-z0-9]+/g,'')}
 const insurers=()=>[...new Set([...INSURERS,...D().products.map(p=>p.insurer),...D().docs.map(d=>d.insurer)].filter(Boolean))];
 
 /* ---------- toast & modal ---------- */
@@ -341,8 +349,8 @@ function corpus(){const d=D(),out=[];
   for(let i=0;i<t.length;i+=900){const c=t.slice(i,i+1100);out.push({kind:'d',docId:doc.id,productId:doc.productId,label:`${doc.insurer||'?'} – ${p?.name||'chưa gán sản phẩm'} – ${doc.title}`,text:c})}}
  return out}
 function retrieve(q,k=10){const terms=norm(q).split(/[^a-z0-9]+/).filter(t=>t.length>1&&!STOP.has(t));const all=corpus();
- const sc=c=>{const n=norm(c.text+' '+c.label);let s=0;for(const t of terms){const m=n.split(t).length-1;s+=Math.min(m,4)}for(let i=0;i<terms.length-1;i++)if(n.includes(terms[i]+' '+terms[i+1]))s+=3;return s};
- const prods=all.filter(c=>c.kind==='p').slice(0,40);const docs=all.filter(c=>c.kind==='d').map(c=>({c,s:sc(c)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k).map(x=>x.c);
+ const sc=c=>{const n=norm(c.text+' '+c.label);let s=0;for(const t of terms){const m=cntW(n,t);s+=Math.min(m,4)}for(let i=0;i<terms.length-1;i++)if(n.includes(terms[i]+' '+terms[i+1]))s+=3;return s};
+ const qn=norm(q),qIns=INS_RULES.filter(([i,re])=>re.test(qn)).map(x=>x[0]);const prods=all.filter(c=>c.kind==='p').map(c=>({c,s:sc(c)+(qIns.some(i=>c.label.startsWith(i+' '))?20:0)})).sort((a,b)=>b.s-a.s).slice(0,qIns.length?15:30).map(x=>x.c);const docs=all.filter(c=>c.kind==='d').map(c=>({c,s:sc(c)+(qIns.some(i=>c.label.startsWith(i+' '))?3:0)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k).map(x=>x.c);
  return [...prods,...docs]}
 async function ask(q){S.chat.push({role:'u',text:q});const msg={role:'a',text:'Đang tra trong dữ liệu…',src:[]};S.chat.push(msg);
  if($('#sugs'))$('#sugs').innerHTML='';drawMsgs();
@@ -400,11 +408,11 @@ function results(){const f=S.flt,d=D(),q=(f.q||'').trim(),nq=norm(q).split(/\s+/
  const crit=[f.inp&&['inpatient',v=>+v>=+f.inp],f.wait&&['waiting',v=>+v<=+f.wait],f.age&&['minAgeDays',v=>+v<=+f.age],f.nocopay&&['copay',v=>+v===0],f.mat&&['maternity',v=>v===true],f.out&&['outpatient',v=>v===true],f.den&&['dental',v=>v===true]].filter(Boolean);
  const ps=d.products.filter(p=>{if(f.line!=='all'&&p.line!==f.line)return false;if(f.ins&&p.insurer!==f.ins)return false;
   for(const[k,fn]of crit){const v=p.fields?.[k]?.v;if(v===undefined||v===null||v===''){missing++;return false}if(!fn(v))return false}
-  if(nq.length){const hay=norm([p.insurer,p.name,p.code,p.aliases,...(p.facts||[]).map(x=>x.text)].join(' '));if(!nq.every(t=>hay.includes(t)))return false}
+  if(nq.length){const hay=norm([p.insurer,p.name,p.code,p.aliases,...(p.facts||[]).map(x=>x.text)].join(' '));if(!nq.every(t=>hasW(hay,t)))return false}
   if(info&&!(p.facts||[]).some(x=>x.tab===info[1]||norm(x.text).includes(info[2])))return false;return true});
  const docHits=[];if(nq.length||info){for(const doc of liveDocs()){if(f.line!=='all'&&doc.line!==f.line)continue;if(f.ins&&doc.insurer!==f.ins)continue;const t=(d.texts||{})[doc.id]||'';const hay=norm(t+' '+doc.title+' '+doc.fileName);
-  const need=[...nq,...(info?[info[2]]:[])];if(need.every(x=>hay.includes(x))){docHits.push({doc,sn:snippetOf(t,info?[info[2],...nq]:nq)})}}}
- const posts=d.posters.filter(p=>(f.line==='all'||p.line===f.line)&&(!f.ins||p.insurer===f.ins)&&(!nq.length||nq.every(t=>norm([p.title,p.insurer,p.kind,p.ocr,prod(p.productId)?.name].join(' ')).includes(t)))&&(!crit.length||ps.some(x=>x.id===p.productId)));
+  const need=[...nq,...(info?[info[2]]:[])];if(need.every(x=>hasW(hay,x))){docHits.push({doc,sn:snippetOf(t,info?[info[2],...nq]:nq)})}}}
+ const posts=d.posters.filter(p=>(f.line==='all'||p.line===f.line)&&(!f.ins||p.insurer===f.ins)&&(!nq.length||nq.every(t=>hasW(norm([p.title,p.insurer,p.kind,p.ocr,prod(p.productId)?.name].join(' ')),t)))&&(!crit.length||ps.some(x=>x.id===p.productId)));
  const terms=q.split(/\s+/);
  $('#res').innerHTML=`<div class="row between" style="margin:4px 0 12px"><h2>${ps.length} sản phẩm phù hợp</h2>${crit.length&&missing?`<span class="badge y">${missing} sản phẩm chưa có dữ liệu cho tiêu chí đã chọn nên không hiển thị</span>`:''}</div>
  ${ps.length?`<div class="pcards">${ps.map(pcard).join('')}</div>`:'<div class="card empty"><b>Chưa thấy sản phẩm phù hợp</b>Thử bớt tiêu chí hoặc hỏi AI Insurance Assistant.</div>'}
@@ -518,21 +526,21 @@ async function extractLocal(file){const n=file.name.toLowerCase(),buf=()=>file.a
  if(/\.(xlsx|xls|ods)$/.test(n)){await loadScript(CDN+'xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await buf());return {text:wb.SheetNames.map(s=>`[Sheet ${s}]\n`+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n')}}
  if(n.endsWith('.pptx')){await loadScript(CDN+'jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(await buf());const sl=Object.keys(z.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);let o='';for(const k of sl){const x=await z.file(k).async('string');o+=`\n[Slide ${k.match(/\d+/)[0]}]\n`+[...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join(' ')}return {text:o.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}}
  throw new Error('Định dạng chưa hỗ trợ: '+file.name)}
-async function classify(name,text,line,path){const sample=await use('sample');const known=insurers();
- const guess={insurer:known.find(i=>norm(name+' '+(path||'')+' '+text.slice(0,3000)).includes(norm(i)))||'',productName:'',docType:'Khác',line:line||''};
+async function classify(name,text,line,path){const sample=await use('sample');const known=insurers();const pIns=insurerFromPath(path,name);
+ const guess={insurer:pIns||known.find(i=>hasW(norm(name+' '+(path||'')+' '+text.slice(0,3000)),norm(i)))||'',productName:'',docType:'Khác',line:line||''};
  if(!sample)return guess;
  try{const v=await sample.json(`Phân loại tài liệu bảo hiểm Việt Nam. Trả về JSON đúng dạng {"insurer":"","productName":"","docType":"","line":"","title":""}.
 - insurer: tên hãng ngắn gọn (ưu tiên các tên: ${known.join(', ')}); rỗng nếu không thấy trong tài liệu.
-- productName: tên thương mại sản phẩm chính đúng như trong tài liệu; rỗng nếu không thấy.
+- productName: tên thương mại sản phẩm chính đúng như trong tài liệu; rỗng nếu không thấy hoặc tài liệu dùng chung cho nhiều sản phẩm (danh sách bệnh viện, hướng dẫn bồi thường chung…).${pIns?`\n- Hãng đã biết từ thư mục: ${pIns}. Sản phẩm hiện có của hãng này: ${D().products.filter(p=>p.insurer===pIns).map(p=>p.name).join(' | ')||'(chưa có)'}. Nếu tài liệu thuộc một sản phẩm trong danh sách (kể cả là một gói/quyền lợi của nó) thì ghi ĐÚNG tên trong danh sách.`:''}
 - docType: một trong ${DOCTYPES.join(' | ')}.
 - line: "BHSK" (bảo hiểm sức khỏe) hoặc "BHNT" (nhân thọ)${line?'; thư mục nguồn là '+line:''}.
 - title: tiêu đề ngắn tiếng Việt.
 Không đoán: chỉ dựa vào tên file, thư mục chứa file và nội dung. Tên thư mục thường là tên hãng hoặc tên sản phẩm do người bán đặt; chỉ dùng khi không mâu thuẫn với nội dung.
 Tên file: ${name}${path?'\nThư mục: '+path:''}
 Nội dung đầu:
-${text.slice(0,4000)}`,{modelTier:'quick'});return {...guess,...Object.fromEntries(Object.entries(v||{}).filter(([k,x])=>typeof x==='string'&&x))}}catch(e){return guess}}
-function findOrCreateProduct(c){if(!c.productName)return null;const k=norm(c.insurer)+'|'+norm(c.productName);
- const ex=S.products.find(p=>norm(p.insurer)+'|'+norm(p.name)===k||norm(p.insurer)===norm(c.insurer)&&norm(p.aliases||'').split(/[,;]/).map(s=>s.trim()).includes(norm(c.productName)));
+${text.slice(0,4000)}`,{modelTier:'quick'});const o={...guess,...Object.fromEntries(Object.entries(v||{}).filter(([k,x])=>typeof x==='string'&&x))};if(pIns)o.insurer=pIns;return o}catch(e){return guess}}
+function findOrCreateProduct(c){if(!c.productName)return null;const k=norm(c.insurer)+'|'+norm(c.productName),ck=canon(c.productName,c.insurer);
+ const ex=S.products.find(p=>norm(p.insurer)+'|'+norm(p.name)===k||norm(p.insurer)===norm(c.insurer)&&canon(p.name,p.insurer)===ck||norm(p.insurer)===norm(c.insurer)&&norm(p.aliases||'').split(/[,;]/).map(s=>s.trim()).includes(norm(c.productName)));
  if(ex)return ex.id;const id=uid();const p={line:c.line==='BHNT'?'BHNT':'BHSK',insurer:c.insurer||'Chưa rõ hãng',name:c.productName,code:'',aliases:'',fields:{},facts:[],status:'verify',updatedAt:Date.now(),history:[{at:Date.now(),text:'Tự tạo khi nhập tài liệu'}]};
  S.products.push({id,...p});S.db.doc('products/'+id).set(p);return id}
 async function storeDoc({name,text,line,source,url,assetId,driveId,driveModified,status,error,prev,path}){
@@ -540,7 +548,7 @@ async function storeDoc({name,text,line,source,url,assetId,driveId,driveModified
  const prevDoc=prev||S.docs.find(d=>!d.superseded&&(driveId?d.driveId===driveId:d.fileName===name&&(!c.insurer||d.insurer===c.insurer)));
  const id=uid(),groupKey=prevDoc?.groupKey||prevDoc?.id||id;
  const st=status||(!text||text.replace(/\s/g,'').length<80?'verify':'ok');
- const rec={title:c.title||name.replace(/\.[^.]+$/,''),fileName:name,line:c.line==='BHNT'||c.line==='BHSK'?c.line:(line||'BHSK'),insurer:c.insurer,productId:productId||prevDoc?.productId||'',docType:c.docType,source,url:url||'',assetId:assetId||'',driveId:driveId||'',driveModified:driveModified||'',status:st,error:error||(st==='verify'?'Nội dung đọc được rất ít (có thể là file scan/ảnh) – cần kiểm tra':''),version:(prevDoc?.version||0)+1,groupKey,hash:hash(text||''),at:Date.now()};
+ const rec={title:c.title||name.replace(/\.[^.]+$/,''),fileName:name,line:c.line==='BHNT'||c.line==='BHSK'?c.line:(line||'BHSK'),insurer:c.insurer,productId:productId||prevDoc?.productId||'',docType:c.docType,source,url:url||'',assetId:assetId||'',driveId:driveId||'',driveModified:driveModified||'',path:path||'',status:st,error:error||(st==='verify'?'Nội dung đọc được rất ít (có thể là file scan/ảnh) – cần kiểm tra':''),version:(prevDoc?.version||0)+1,groupKey,hash:hash(text||''),at:Date.now()};
  await S.db.doc('docs/'+id).set(rec);if(text)await S.db.doc('texts/'+id).set({text:text.slice(0,180000)});S.texts[id]=text||'';
  if(prevDoc)await S.db.doc('docs/'+prevDoc.id).update({superseded:true});
  S.docs.push({id,...rec});
@@ -699,7 +707,7 @@ function vPost(){const list=D().posters.filter(p=>!p.superseded||S.pOld);
  <div class="side2"><div class="card tree"><a href="#" data-sel="" class="${S.pSel?'':'on'}"><b>Tất cả poster</b> (${list.length})</a>${posterTree(list)}<label class="ck small"><input type="checkbox" id="pold" ${S.pOld?'checked':''}>Hiện cả phiên bản cũ</label></div>
  <div><div class="row" id="pkinds" style="margin-bottom:12px"></div><div class="pgrid" id="pg"></div></div></div></div>`);
  const draw=()=>{const nq=norm(S.pq||'').split(/\s+/).filter(Boolean);const [l,i,pn]=(S.pSel||'').split('|');
-  const rows=list.filter(p=>(!S.pSel||p.line===l&&(p.insurer||'Chưa rõ hãng')===i&&(prod(p.productId)?.name||'Chưa gán sản phẩm')===pn)&&(!S.pKind||p.kind===S.pKind)&&(!nq.length||nq.every(t=>norm([p.title,p.insurer,p.kind,p.ocr,prod(p.productId)?.name].join(' ')).includes(t)))).sort((a,b)=>b.at-a.at);
+  const rows=list.filter(p=>(!S.pSel||p.line===l&&(p.insurer||'Chưa rõ hãng')===i&&(prod(p.productId)?.name||'Chưa gán sản phẩm')===pn)&&(!S.pKind||p.kind===S.pKind)&&(!nq.length||nq.every(t=>hasW(norm([p.title,p.insurer,p.kind,p.ocr,prod(p.productId)?.name].join(' ')),t)))).sort((a,b)=>b.at-a.at);
   const kinds=l?PKINDS[l]:[...new Set([...PKINDS.BHSK,...PKINDS.BHNT])];
   $('#pkinds').innerHTML=`<div class="seg">${['',...kinds].map(k=>`<button type="button" data-k="${esc(k)}" class="${(S.pKind||'')===k?'on':''}">${k||'Mọi loại'}</button>`).join('')}</div>`;
   $$('#pkinds button').forEach(b=>b.onclick=()=>{S.pKind=b.dataset.k;draw()});
@@ -749,16 +757,54 @@ function vCmp(){const d=D();S.cl=S.cl||'BHSK';const pool=d.products.filter(p=>p.
   try{const r=await sample(`Dựa CHỈ trên dữ liệu dưới đây, viết 3 phương án tư vấn (Phương án 1, 2, 3) cho 3 nhóm khách hàng khác nhau (ví dụ gia đình có trẻ nhỏ, người trung niên, khách ưu tiên phí thấp). Mỗi phương án: sản phẩm phù hợp, lý do (ghi số nguồn [n]), điểm cần lưu ý khi tư vấn. Cuối cùng 1 dòng kết luận. Nếu thiếu dữ liệu, nói rõ. Tiếng Việt, gạch đầu dòng, dễ hiểu.\n\n${src.map((s,i)=>`[${i+1}] ${s.label}: ${s.text}`).join('\n')}`,{modelTier:S.config.tier||'default',onText:({text})=>{out.innerHTML=md(text,src);bindCommon()}});out.innerHTML=md(r.text,src);bindCommon()}catch(e){out.textContent='Lỗi: '+(e.message||e)}b.disabled=false}}
 
 /* ---------- QUẢN LÝ DỮ LIỆU ---------- */
+function pickMain(g){const nd=p=>S.docs.filter(d=>d.productId===p.id).length;return [...g].sort((a,b)=>((b.insurer&&b.insurer!=='Chưa rõ hãng')-(a.insurer&&a.insurer!=='Chưa rõ hãng'))||nd(b)-nd(a)||(b.facts||[]).length-(a.facts||[]).length)[0]}
+async function mergeProducts(g,w){if(!guard())return;const m=pickMain(g),others=g.filter(p=>p.id!==m.id);if(!others.length)return;
+ const facts=[...(m.facts||[])],seen=new Set(facts.map(f=>norm(f.text)));const fields={...(m.fields||{})};const al=new Set(String(m.aliases||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean));
+ for(const o of others){for(const f of o.facts||[])if(!seen.has(norm(f.text))){seen.add(norm(f.text));facts.push(f)}for(const[k,v]of Object.entries(o.fields||{}))if(!fields[k])fields[k]=v;if(norm(o.name)!==norm(m.name))al.add(o.name);
+  for(const d of S.docs.filter(d=>d.productId===o.id)){d.productId=m.id;await save('docs/'+d.id,{productId:m.id},true)}
+  for(const x of S.posters.filter(x=>x.productId===o.id))await save('posters/'+x.id,{productId:m.id},true);
+  for(const x of S.queue.filter(x=>x.productId===o.id))await S.db.doc('pqueue/'+x.qid).update({productId:m.id}).catch(()=>{});
+  await S.db.doc('products/'+o.id).delete();S.products=S.products.filter(p=>p.id!==o.id)}
+ const ins=m.insurer&&m.insurer!=='Chưa rõ hãng'?m.insurer:(others.find(o=>o.insurer&&o.insurer!=='Chưa rõ hãng')?.insurer||m.insurer);
+ await save('products/'+m.id,{facts,fields,insurer:ins,aliases:[...al].join(', '),updatedAt:Date.now(),history:[...(m.history||[]),{at:Date.now(),text:'Gộp từ: '+others.map(o=>o.name).join(', ')}]},true);
+ m.insurer=ins;m.facts=facts;m.fields=fields;
+ w&&w(`✓ Gộp ${others.map(o=>'“'+o.name+'”').join(', ')} → “${m.name}” (${ins})`)}
+function mergeGroups(){const groups={};for(const p of S.products){const k=canon(p.name,p.insurer);(groups[k]=groups[k]||[]).push(p)}
+ const out=[];for(const g of Object.values(groups)){if(g.length<2)continue;const known=[...new Set(g.map(p=>p.insurer).filter(i=>i&&i!=='Chưa rõ hãng'))];
+  if(known.length<=1)out.push(g);else for(const i of known){const sub=g.filter(p=>p.insurer===i);if(sub.length>1)out.push(sub)}}
+ return out}
+async function mergeSuggest(w){if(!guard())return;const gs=mergeGroups();if(!gs.length)return toast('Không thấy hồ sơ trùng tên');
+ modal(`<h2>Gộp hồ sơ trùng tên</h2><p class="small muted">Bỏ chọn nhóm nào không muốn gộp. Tài liệu, poster và các ý đã trích được chuyển sang hồ sơ chính (in đậm); tên khác được giữ làm tên gọi khác.</p><div style="max-height:55vh;overflow:auto">${gs.map((g,i)=>{const m=pickMain(g);return `<label class="fact" style="display:flex;gap:10px"><input type="checkbox" data-mg="${i}" checked><span><b>${esc(m.name)}</b> (${esc(m.insurer)}) ← ${g.filter(p=>p!==m).map(p=>esc(p.name)+' ('+esc(p.insurer)+')').join(', ')}</span></label>`}).join('')}</div><div class="row" style="margin-top:12px"><button class="pri" id="mgGo">Gộp các nhóm đã chọn</button></div>`);
+ $('#mgGo').onclick=async()=>{const pick=$$('[data-mg]:checked').map(x=>gs[+x.dataset.mg]);closeModal();w(`Gộp ${pick.length} nhóm…`);for(const g of pick)await mergeProducts(g,w);w('Xong.');toast('Đã gộp '+pick.length+' nhóm')}}
+async function retagFromDrive(w){if(!guard())return;const mcp=await use('mcp');if(!mcp)return toast('Chưa kết nối Google Drive',1);const fl=S.config.folders||{};
+ if(!await confirmBox('Quét lại thư mục Drive để lấy đường dẫn từng file, rồi gắn lại hãng theo thư mục và sửa hồ sơ sản phẩm bị gắn sai hãng. Không đọc lại nội dung file. Tiếp tục?'))return;
+ const map=new Map();for(const line of ['BHSK','BHNT'])for(const fid of folderIds(fl[line])){w(`Quét ${line}…`);try{for(const f of await listDrive(mcp,fid))map.set(f.id,{path:f.path,line})}catch(e){w('✗ '+(e.message||e))}}
+ w(`Đã lấy đường dẫn ${map.size} file.`);let nIns=0,nMove=0,nAssign=0;const votes={};
+ for(const d of S.docs.filter(d=>d.driveId&&map.has(d.driveId))){const {path,line}=map.get(d.driveId);const ins=insurerFromPath(path,d.fileName)||d.insurer||'';const upd={path,line:d.line||line};if(ins&&ins!==d.insurer){upd.insurer=ins;nIns++}
+  let pid=d.productId;const p=pid&&prod(pid);
+  if(p&&ins&&p.insurer!==ins){if(!p.insurer||p.insurer==='Chưa rõ hãng'){(votes[p.id]=votes[p.id]||new Set()).add(ins)}else{const ck=canon(p.name,p.insurer);let t=S.products.find(x=>x.insurer===ins&&canon(x.name,x.insurer)===ck);
+    if(!t){const nid=findOrCreateProduct({insurer:ins,productName:p.name,line:p.line});t=prod(nid)}
+    if(t&&t.id!==p.id){const mv=(p.facts||[]).filter(f=>f.doc===d.id);if(mv.length){p.facts=(p.facts||[]).filter(f=>f.doc!==d.id);await save('products/'+p.id,{facts:p.facts},true);t.facts=[...(t.facts||[]),...mv];await save('products/'+t.id,{facts:t.facts},true)}pid=t.id;upd.productId=pid;nMove++}}}
+  if(!pid&&ins){const hay=String(path).split(' / ').concat([d.fileName]).map(x=>canon(x,ins));const t=S.products.filter(x=>x.insurer===ins).find(x=>{const k=canon(x.name,x.insurer);return k.length>=4&&hay.some(h=>h.length>=4&&(h.includes(k)||k.includes(h)))});if(t){upd.productId=t.id;nAssign++}}
+  Object.assign(d,upd);await save('docs/'+d.id,upd,true)}
+ for(const[id,set]of Object.entries(votes))if(set.size===1){const i=[...set][0];await save('products/'+id,{insurer:i},true);const p=prod(id);if(p)p.insurer=i;w(`✓ Hồ sơ “${p?.name}”: gắn hãng ${i}`)}
+ for(const x of S.posters.filter(x=>x.driveId&&map.has(x.driveId))){const i=insurerFromPath(map.get(x.driveId).path,x.name);if(i&&i!==x.insurer)await save('posters/'+x.id,{insurer:i},true)}
+ for(const x of S.queue.filter(x=>x.driveId&&map.has(x.driveId))){const i=insurerFromPath(map.get(x.driveId).path,x.name);if(i&&i!==x.insurer)await S.db.doc('pqueue/'+x.qid).update({insurer:i}).catch(()=>{})}
+ w(`✓ Sửa hãng cho ${nIns} tài liệu · chuyển ${nMove} tài liệu sang đúng hồ sơ · gắn sản phẩm cho ${nAssign} tài liệu chưa có sản phẩm`);w('Tiếp theo: bấm “2. Gộp hồ sơ trùng tên”.');toast('Đã gắn lại theo thư mục')}
 function vData(){const d=D(),docs=liveDocs();
  const dupName={};docs.forEach(x=>{const k=norm(x.fileName||x.title);(dupName[k]??=[]).push(x)});const dupHash={};docs.filter(x=>x.hash&&x.hash!=='0').forEach(x=>(dupHash[x.hash]??=[]).push(x));
  const dups=[...Object.values(dupName),...Object.values(dupHash)].filter(g=>g.length>1);
  const insC={};d.products.forEach(p=>insC[p.insurer]=(insC[p.insurer]||0)+1);
  page(`<div class="wrap grid"><div class="row between"><h1>Quản lý dữ liệu</h1><div class="row own"><button class="pri" id="addP">Thêm sản phẩm</button><button class="ghost" id="exp">Sao chép dữ liệu (JSON)</button></div></div>
  <div class="kpis"><div class="kpi"><b>${d.products.length}</b><span>Sản phẩm</span></div><div class="kpi warn"><b>${d.products.filter(p=>p.status==='verify').length}</b><span>Hồ sơ chờ xác minh</span></div><div class="kpi"><b>${docs.length}</b><span>Tài liệu hiện hành</span></div><div class="kpi"><b>${d.docs.filter(x=>x.superseded).length}</b><span>Bản cũ lưu đối chiếu</span></div><div class="kpi warn"><b>${dups.length}</b><span>Nhóm nghi trùng lặp</span></div></div>
- <div class="card"><h3>Danh mục sản phẩm</h3><div class="scroll"><table class="stack"><thead><tr><th>Sản phẩm</th><th>Hãng</th><th>Nghiệp vụ</th><th>Tài liệu</th><th>Ý đã trích</th><th>Trạng thái</th><th class="own"></th></tr></thead><tbody>${d.products.map(p=>`<tr><td><a href="#product-${esc(p.id)}"><b>${esc(p.name)}</b></a></td><td>${esc(p.insurer)}</td><td>${p.line}</td><td>${d.docs.filter(x=>x.productId===p.id&&!x.superseded).length}</td><td>${(p.facts||[]).length}</td><td>${statusBadge(p.status)}</td><td class="own"><div class="row" style="gap:6px">${p.status==='verify'?`<button class="sm pri" data-ap="${esc(p.id)}">Duyệt</button>`:''}<button class="sm ghost" data-dp="${esc(p.id)}">Xóa</button></div></td></tr>`).join('')||'<tr><td colspan="7" class="muted">Chưa có sản phẩm</td></tr>'}</tbody></table></div></div>
+ <div class="card own"><h3>Chuẩn hóa dữ liệu</h3><p class="small muted">Dùng khi tài liệu bị gắn sai hãng hoặc một sản phẩm bị tách thành nhiều hồ sơ. Hãng được xác định theo tên thư mục trên Drive của chị.</p><div class="row"><button class="pri" id="nTag">1. Gắn lại hãng & sản phẩm theo thư mục Drive</button><button id="nMerge">2. Gộp hồ sơ trùng tên</button><button class="ghost" id="nSel">Gộp các hồ sơ đã chọn</button></div><pre class="log" id="nLog" hidden></pre></div>
+ <div class="card"><h3>Danh mục sản phẩm</h3><div class="scroll"><table class="stack"><thead><tr><th class="own"></th><th>Sản phẩm</th><th>Hãng</th><th>Nghiệp vụ</th><th>Tài liệu</th><th>Ý đã trích</th><th>Trạng thái</th><th class="own"></th></tr></thead><tbody>${[...d.products].sort((a,b)=>(a.insurer||'').localeCompare(b.insurer||'')||a.name.localeCompare(b.name)).map(p=>`<tr><td class="own"><input type="checkbox" data-msel="${esc(p.id)}"></td><td><a href="#product-${esc(p.id)}"><b>${esc(p.name)}</b></a></td><td>${esc(p.insurer)}</td><td>${p.line}</td><td>${d.docs.filter(x=>x.productId===p.id&&!x.superseded).length}</td><td>${(p.facts||[]).length}</td><td>${statusBadge(p.status)}</td><td class="own"><div class="row" style="gap:6px">${p.status==='verify'?`<button class="sm pri" data-ap="${esc(p.id)}">Duyệt</button>`:''}<button class="sm ghost" data-dp="${esc(p.id)}">Xóa</button></div></td></tr>`).join('')||'<tr><td colspan="8" class="muted">Chưa có sản phẩm</td></tr>'}</tbody></table></div></div>
  <div class="two"><div class="card"><h3>Tài liệu trùng lặp hoặc nhiều phiên bản</h3>${dups.length?dups.map(g=>`<div class="fact">${g.map(x=>`<div class="small"><a href="#" data-doc="${esc(x.id)}">${esc(x.title)}</a> · ${esc(x.fileName||'')} · v${x.version||1} · ${fdate(x.at)}</div>`).join('')}</div>`).join(''):'<p class="muted">Không phát hiện tài liệu trùng. Bản thay thế của cùng một file được tự đánh số phiên bản và giữ bản cũ.</p>'}</div>
  <div class="card"><h3>Hãng bảo hiểm trong hệ thống</h3><p class="small muted">Hãng mới được tự thêm khi nhập tài liệu.</p><div class="bars">${Object.entries(insC).sort((a,b)=>b[1]-a[1]).map(([i,n])=>`<div class="r"><span>${esc(i)}</span><div class="bw"><div class="bar" style="width:${n/Math.max(...Object.values(insC))*100}%"></div></div><b>${n} SP</b></div>`).join('')||'<p class="muted">Chưa có.</p>'}</div></div></div></div>`);
  bindCommon();const a=$('#addP');if(a)a.onclick=()=>editProduct();
+ const nl=t=>{const b=$('#nLog');if(b){b.hidden=false;b.textContent+=t+'\n';b.scrollTop=1e9}};
+ $('#nTag')&&($('#nTag').onclick=()=>retagFromDrive(nl));$('#nMerge')&&($('#nMerge').onclick=()=>mergeSuggest(nl));
+ $('#nSel')&&($('#nSel').onclick=async()=>{const ids=$$('[data-msel]:checked').map(x=>x.dataset.msel);if(ids.length<2)return toast('Chọn ít nhất 2 hồ sơ',1);const g=ids.map(prod).filter(Boolean);if(!await confirmBox('Gộp '+g.length+' hồ sơ thành “'+pickMain(g).name+'” ('+pickMain(g).insurer+')?'))return;await mergeProducts(g,nl);toast('Đã gộp')});
  $('#exp')&&($('#exp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({products:d.products,docs:d.docs,posters:d.posters},null,1));toast('Đã sao chép')}catch(e){toast('Trình duyệt chặn sao chép',1)}});
  $$('[data-ap]').forEach(b=>b.onclick=async()=>{if(!guard())return;await save('products/'+b.dataset.ap,{status:'ok'},true);toast('Đã duyệt')});
  $$('[data-dp]').forEach(b=>b.onclick=async()=>{if(!guard())return;const p=prod(b.dataset.dp);if(await confirmBox(`Xóa hồ sơ “${p.name}”? Tài liệu gốc vẫn được giữ.`)){await S.db.doc('products/'+p.id).delete();toast('Đã xóa hồ sơ')}})}
