@@ -584,8 +584,12 @@ function normFile(f){if(!f||typeof f!=='object')return null;const id=f.id||f.fil
 function textOf(p){if(typeof p==='string')return p;if(!p)return '';for(const k of ['content','text','fileContent','body','markdown'])if(typeof p[k]==='string')return p[k];if(p.items)return p.items.map(textOf).join('\n');return ''}
 const folderIds=s=>[...new Set(String(s||'').split(/[\s,]+/).map(folderId).filter(Boolean))];
 function folderId(u){u=(u||'').trim();return (u.match(/folders\/([-\w]{10,})/)||u.match(/[?&]id=([-\w]{10,})/)||[])[1]||(/^[-\w]{10,}$/.test(u)?u:'')}
-async function listDrive(mcp,fid){const out=[];let tok;for(let i=0;i<30;i++){const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${fid}' in ancestors and trashed = false`,pageSize:100,excludeContentSnippets:true,...(tok?{pageToken:tok}:{})}));
- const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);arr.map(x=>normFile(x.file||x)).filter(Boolean).forEach(f=>out.push(f));tok=p.nextPageToken||p.next_page_token;if(!tok||!arr.length)break}return out}
+async function listDrive(mcp,fid){const out=[],q=[fid],seen=new Set();
+ while(q.length&&seen.size<400){const id=q.shift();if(seen.has(id))continue;seen.add(id);let tok;
+  for(let i=0;i<30;i++){const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${id}' in parents and trashed = false`,pageSize:100,excludeContentSnippets:true,...(tok?{pageToken:tok}:{})}));
+   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f)continue;if(/folder/.test(f.mime))q.push(f.id);else if(!out.some(o=>o.id===f.id))out.push(f)}
+   tok=p.nextPageToken||p.next_page_token;if(!tok||!arr.length)break}}
+ return out}
 function b64Blob(b64,type){const s=atob(b64.replace(/^data:[^,]+,/,'')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type})}
 async function ingestDrive(mcp,f,line,prev){try{
  if(/^image\//.test(f.mime)){const p=payloadOf(await mcp.callTool('Google Drive','download_file_content',{fileId:f.id}));const b64=p.content||p.data||p.base64||textOf(p);const blob=b64Blob(b64,f.mime);const assets=await use('assets');const a=assets?await assets.upload(blob):null;
@@ -599,7 +603,8 @@ async function syncNow(onlyFailed){if(!guard())return;if(S.syncing)return;const 
  const box=$('#syncLog'),w=t=>{S.syncLog.push(t);if(box){box.hidden=false;box.textContent=S.syncLog.join('\n');box.scrollTop=1e9}};S.syncLog=[];
  if(!mcp){w('✗ Không dùng được connector Google Drive trong trình duyệt này.');toast('Chưa kết nối Google Drive',1);return}
  const fl=S.config.folders||{};if(!fl.BHSK&&!fl.BHNT){toast('Chưa cấu hình thư mục Drive',1);return}
- S.syncing=true;drawSyncBtns();const st={added:0,updated:0,ok:0,failed:0,pending:0,skipped:0,poster:0};w(`Bắt đầu ${onlyFailed?'đồng bộ lại file lỗi':'đồng bộ'} lúc ${today()}`);
+ if(!onlyFailed&&S.config.syncingAt&&Date.now()-S.config.syncingAt<15*6e4&&!S._mine){toast('Một lần đồng bộ khác đang chạy (tab hoặc thiết bị khác). Thử lại sau ít phút.',1);return}
+ S.syncing=true;S._mine=true;drawSyncBtns();try{await save('config/main',{...S.config,syncingAt:Date.now()})}catch(e){}const st={added:0,updated:0,ok:0,failed:0,pending:0,skipped:0,poster:0};w(`Bắt đầu ${onlyFailed?'đồng bộ lại file lỗi':'đồng bộ'} lúc ${today()}`);
  try{for(const line of ['BHSK','BHNT'])for(const fid of folderIds(fl[line])){w(`Quét thư mục ${line} (${fid.slice(0,8)}…)…`);let files;
   try{files=await listDrive(mcp,fid)}catch(e){w(`✗ Không đọc được thư mục ${line}: ${e.message||e}`);st.failed++;continue}
   files=files.filter(f=>!/folder|shortcut/.test(f.mime));w(`  ${files.length} file trong thư mục`);
@@ -608,15 +613,15 @@ async function syncNow(onlyFailed){if(!guard())return;if(S.syncing)return;const 
    if(/^(video|audio)\//.test(f.mime)){if(!ex){const vid=uid();await S.db.doc('docs/'+vid).set({title:f.name.replace(/\.[^.]+$/,''),fileName:f.name,line,insurer:insurers().find(i=>norm(f.name).includes(norm(i)))||'',productId:'',docType:'Tài liệu đào tạo',source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,status:'ok',error:'',note:'Video: chỉ lưu tên và link, không đọc nội dung',version:1,at:Date.now()});st.added++;st.ok++;w(`  • ${f.name}: video – lưu link`)}else st.skipped++;continue}
    w(`  • ${f.name}…`);const r=await ingestDrive(mcp,f,line,ex&&!onlyFailed&&ex.status!=='error'&&ex.fileName?ex:undefined);
    if(r==='error'){st.failed++;w('    ✗ lỗi')}else{st.ok++;if(r==='updated')st.updated++;else if(r==='verify')st.pending++;else if(r==='poster')st.poster++;else st.added++;w('    ✓ '+({added:'thêm mới',updated:'cập nhật phiên bản',verify:'đã nhập, chờ xác minh',poster:'poster – chờ duyệt'}[r]))}}}
-  const lid=uid(),rec={at:Date.now(),source:'Google Drive',added:st.added+st.poster,updated:st.updated,ok:st.ok,failed:st.failed,pending:st.pending,skipped:st.skipped,note:onlyFailed?'Thử lại file lỗi':''};await S.db.doc('sync/'+lid).set(rec);await save('config/main',{...S.config,lastSync:Date.now()});
+  const lid=uid(),rec={at:Date.now(),source:'Google Drive',added:st.added+st.poster,updated:st.updated,ok:st.ok,failed:st.failed,pending:st.pending,skipped:st.skipped,note:onlyFailed?'Thử lại file lỗi':''};await S.db.doc('sync/'+lid).set(rec);await save('config/main',{...S.config,lastSync:Date.now(),syncingAt:0});
   w(`Hoàn tất: ${st.added+st.poster} mới, ${st.updated} cập nhật, ${st.ok} thành công, ${st.failed} lỗi, ${st.pending} chờ xác minh, ${st.skipped} không đổi.`);toast(st.failed?`Đồng bộ xong, có ${st.failed} lỗi`:'Đồng bộ hoàn tất',st.failed>0)}
  catch(e){w('✗ '+(e.message||e));toast('Đồng bộ lỗi: '+(e.message||e),1)}
- S.syncing=false;refresh()}
+ S.syncing=false;S._mine=false;if(S.config.syncingAt)save('config/main',{...S.config,syncingAt:0}).catch(()=>{});refresh()}
 async function testConn(){const box=$('#syncLog');const w=t=>{if(box){box.hidden=false;box.textContent+=t+'\n'}};if(box)box.textContent='';
  w('Claude Project “BHSK rời”: không có API/connector → không kết nối được.');w('Claude Project “BHNT”: không có API/connector → không kết nối được.');
  const mcp=await use('mcp');if(!mcp){w('Google Drive: connector chưa sẵn sàng trong trình duyệt này.');return}
  for(const line of ['BHSK','BHNT']){const ids=folderIds(S.config.folders?.[line]);if(!ids.length)w(`Drive ${line}: chưa cấu hình thư mục.`);for(const fid of ids)
-  try{const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${fid}' in ancestors and trashed = false`,pageSize:5,excludeContentSnippets:true}));const n=(p.files||p.items||p.results||[]).length;w(`Drive ${line} (${fid.slice(0,8)}…): kết nối tốt, thấy ${n}${n===5?'+':''} file.`)}catch(e){w(`Drive ${line}: lỗi – ${e.code||''} ${e.message||e}`)}}}
+  try{const n=(await listDrive(mcp,fid)).length;w(`Drive ${line} (${fid.slice(0,8)}…): kết nối tốt, có ${n} file${n?'':' (thư mục đang trống)'}.`)}catch(e){w(`Drive ${line}: lỗi – ${e.code||''} ${e.message||e}`)}}}
 function drawSyncBtns(){const b=$('#sNow');if(b){b.disabled=S.syncing;b.textContent=S.syncing?'Đang đồng bộ…':'Đồng bộ ngay'}}
 function vSync(){const d=D(),last=d.logs[0]||{},docs=liveDocs(),fl=S.config.folders||{};
  page(`<div class="wrap grid">
