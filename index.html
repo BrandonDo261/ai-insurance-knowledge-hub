@@ -518,8 +518,8 @@ async function extractLocal(file){const n=file.name.toLowerCase(),buf=()=>file.a
  if(/\.(xlsx|xls|ods)$/.test(n)){await loadScript(CDN+'xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await buf());return {text:wb.SheetNames.map(s=>`[Sheet ${s}]\n`+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n')}}
  if(n.endsWith('.pptx')){await loadScript(CDN+'jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(await buf());const sl=Object.keys(z.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);let o='';for(const k of sl){const x=await z.file(k).async('string');o+=`\n[Slide ${k.match(/\d+/)[0]}]\n`+[...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join(' ')}return {text:o.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}}
  throw new Error('Định dạng chưa hỗ trợ: '+file.name)}
-async function classify(name,text,line){const sample=await use('sample');const known=insurers();
- const guess={insurer:known.find(i=>norm(name+' '+text.slice(0,3000)).includes(norm(i)))||'',productName:'',docType:'Khác',line:line||''};
+async function classify(name,text,line,path){const sample=await use('sample');const known=insurers();
+ const guess={insurer:known.find(i=>norm(name+' '+(path||'')+' '+text.slice(0,3000)).includes(norm(i)))||'',productName:'',docType:'Khác',line:line||''};
  if(!sample)return guess;
  try{const v=await sample.json(`Phân loại tài liệu bảo hiểm Việt Nam. Trả về JSON đúng dạng {"insurer":"","productName":"","docType":"","line":"","title":""}.
 - insurer: tên hãng ngắn gọn (ưu tiên các tên: ${known.join(', ')}); rỗng nếu không thấy trong tài liệu.
@@ -527,16 +527,16 @@ async function classify(name,text,line){const sample=await use('sample');const k
 - docType: một trong ${DOCTYPES.join(' | ')}.
 - line: "BHSK" (bảo hiểm sức khỏe) hoặc "BHNT" (nhân thọ)${line?'; thư mục nguồn là '+line:''}.
 - title: tiêu đề ngắn tiếng Việt.
-Không đoán: chỉ dựa vào tên file và nội dung.
-Tên file: ${name}
+Không đoán: chỉ dựa vào tên file, thư mục chứa file và nội dung. Tên thư mục thường là tên hãng hoặc tên sản phẩm do người bán đặt; chỉ dùng khi không mâu thuẫn với nội dung.
+Tên file: ${name}${path?'\nThư mục: '+path:''}
 Nội dung đầu:
 ${text.slice(0,4000)}`,{modelTier:'quick'});return {...guess,...Object.fromEntries(Object.entries(v||{}).filter(([k,x])=>typeof x==='string'&&x))}}catch(e){return guess}}
 function findOrCreateProduct(c){if(!c.productName)return null;const k=norm(c.insurer)+'|'+norm(c.productName);
  const ex=S.products.find(p=>norm(p.insurer)+'|'+norm(p.name)===k||norm(p.insurer)===norm(c.insurer)&&norm(p.aliases||'').split(/[,;]/).map(s=>s.trim()).includes(norm(c.productName)));
  if(ex)return ex.id;const id=uid();const p={line:c.line==='BHNT'?'BHNT':'BHSK',insurer:c.insurer||'Chưa rõ hãng',name:c.productName,code:'',aliases:'',fields:{},facts:[],status:'verify',updatedAt:Date.now(),history:[{at:Date.now(),text:'Tự tạo khi nhập tài liệu'}]};
  S.products.push({id,...p});S.db.doc('products/'+id).set(p);return id}
-async function storeDoc({name,text,line,source,url,assetId,driveId,driveModified,status,error,prev}){
- const c=await classify(name,text||'',line);const productId=findOrCreateProduct(c);
+async function storeDoc({name,text,line,source,url,assetId,driveId,driveModified,status,error,prev,path}){
+ const c=await classify(name,text||'',line,path);const productId=findOrCreateProduct(c);
  const prevDoc=prev||S.docs.find(d=>!d.superseded&&(driveId?d.driveId===driveId:d.fileName===name&&(!c.insurer||d.insurer===c.insurer)));
  const id=uid(),groupKey=prevDoc?.groupKey||prevDoc?.id||id;
  const st=status||(!text||text.replace(/\s/g,'').length<80?'verify':'ok');
@@ -584,10 +584,10 @@ function normFile(f){if(!f||typeof f!=='object')return null;const id=f.id||f.fil
 function textOf(p){if(typeof p==='string')return p;if(!p)return '';for(const k of ['content','text','fileContent','body','markdown'])if(typeof p[k]==='string')return p[k];if(p.items)return p.items.map(textOf).join('\n');return ''}
 const folderIds=s=>[...new Set(String(s||'').split(/[\s,]+/).map(folderId).filter(Boolean))];
 function folderId(u){u=(u||'').trim();return (u.match(/folders\/([-\w]{10,})/)||u.match(/[?&]id=([-\w]{10,})/)||[])[1]||(/^[-\w]{10,}$/.test(u)?u:'')}
-async function listDrive(mcp,fid){const out=[],q=[fid],seen=new Set();
- while(q.length&&seen.size<400){const id=q.shift();if(seen.has(id))continue;seen.add(id);let tok;
+async function listDrive(mcp,fid){const out=[],q=[{id:fid,path:''}],seen=new Set();
+ while(q.length&&seen.size<400){const {id,path}=q.shift();if(seen.has(id))continue;seen.add(id);let tok;
   for(let i=0;i<30;i++){const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${id}' in parents and trashed = false`,pageSize:100,excludeContentSnippets:true,...(tok?{pageToken:tok}:{})}));
-   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f)continue;if(/folder/.test(f.mime))q.push(f.id);else if(!out.some(o=>o.id===f.id))out.push(f)}
+   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f)continue;if(/folder/.test(f.mime))q.push({id:f.id,path:path?path+' / '+f.name:f.name});else if(!out.some(o=>o.id===f.id))out.push({...f,path})}
    tok=p.nextPageToken||p.next_page_token;if(!tok||!arr.length)break}}
  return out}
 function b64Blob(b64,type){const s=atob(b64.replace(/^data:[^,]+,/,'')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type})}
@@ -596,7 +596,8 @@ async function ingestDrive(mcp,f,line,prev){try{
   let ocr='';try{ocr=textOf(payloadOf(await mcp.callTool('Google Drive','read_file_content',{fileId:f.id})))}catch(e){}
   await storePoster({blob,assetId:a?.id||'',name:f.name,ocr,driveId:f.id,driveModified:f.modified,url:f.url,line,auto:true});return 'poster'}
  const text=textOf(payloadOf(await mcp.callTool('Google Drive','read_file_content',{fileId:f.id})));
- const r=await storeDoc({name:f.name,text,line,source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,prev});return r.rec.status==='ok'?(r.updated?'updated':'added'):'verify'}
+ let text2=text;if(!String(text||'').trim()){const p=payloadOf(await mcp.callTool('Google Drive','download_file_content',{fileId:f.id}));const b64=p.content||p.data||p.base64||'';if(!b64)throw new Error('Drive không trả về nội dung của file này');text2=(await extractLocal(new File([b64Blob(b64,f.mime)],f.name,{type:f.mime}))).text;if(!String(text2||'').trim())throw new Error('Không đọc được chữ trong file (có thể là bản scan mờ)')}
+ const r=await storeDoc({name:f.name,text:text2,line,source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,prev,path:f.path});return r.rec.status==='ok'?(r.updated?'updated':'added'):'verify'}
  catch(e){const old=prev||S.docs.find(d=>d.driveId===f.id&&!d.superseded);const id=old?.status==='error'?old.id:uid();
   await S.db.doc('docs/'+id).set({...(old?.status==='error'?Object.fromEntries(Object.entries(old).filter(([k])=>k!=='id')):{title:f.name,fileName:f.name,line:line||'BHSK',insurer:'',productId:'',docType:'Khác',version:(old?.version||0)+1}),source:'drive',url:f.url,driveId:f.id,driveModified:'',status:'error',error:String(e.message||e).slice(0,300),at:Date.now()});return 'error'}}
 async function syncNow(onlyFailed){if(!guard())return;if(S.syncing)return;const mcp=await use('mcp');
@@ -610,8 +611,9 @@ async function syncNow(onlyFailed){if(!guard())return;if(S.syncing)return;const 
   files=files.filter(f=>!/folder|shortcut/.test(f.mime));w(`  ${files.length} file trong thư mục`);
   for(const f of files){const ex=S.docs.find(d=>d.driveId===f.id&&!d.superseded)||S.posters.find(p=>p.driveId===f.id&&!p.superseded);
    if(onlyFailed){if(!ex||ex.status!=='error')continue}else if(ex&&ex.driveModified&&ex.driveModified===f.modified&&ex.status!=='error'){st.skipped++;continue}
+   if(/zip|rar|7z|compressed/.test(f.mime)||/\.(zip|rar|7z)$/i.test(f.name)){if(!ex){const zid=uid();await S.db.doc('docs/'+zid).set({title:f.name.replace(/\.[^.]+$/,''),fileName:f.name,line,insurer:insurers().find(i=>norm(f.name+' '+(f.path||'')).includes(norm(i)))||'',productId:'',docType:'Khác',source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,status:'verify',error:'File nén: hệ thống chưa đọc được bên trong. Giải nén lên Drive (cùng thư mục) rồi đồng bộ lại để nhập từng tài liệu.',version:1,at:Date.now()});st.added++;st.pending++;w(`  • ${f.name}: file nén – chỉ lưu link, cần giải nén`)}else st.skipped++;continue}
    if(/^(video|audio)\//.test(f.mime)){if(!ex){const vid=uid();await S.db.doc('docs/'+vid).set({title:f.name.replace(/\.[^.]+$/,''),fileName:f.name,line,insurer:insurers().find(i=>norm(f.name).includes(norm(i)))||'',productId:'',docType:'Tài liệu đào tạo',source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,status:'ok',error:'',note:'Video: chỉ lưu tên và link, không đọc nội dung',version:1,at:Date.now()});st.added++;st.ok++;w(`  • ${f.name}: video – lưu link`)}else st.skipped++;continue}
-   w(`  • ${f.name}…`);const r=await ingestDrive(mcp,f,line,ex&&!onlyFailed&&ex.status!=='error'&&ex.fileName?ex:undefined);
+   w(`  • ${f.path?f.path+' / ':''}${f.name}…`);const r=await ingestDrive(mcp,f,line,ex&&!onlyFailed&&ex.status!=='error'&&ex.fileName?ex:undefined);
    if(r==='error'){st.failed++;w('    ✗ lỗi')}else{st.ok++;if(r==='updated')st.updated++;else if(r==='verify')st.pending++;else if(r==='poster')st.poster++;else st.added++;w('    ✓ '+({added:'thêm mới',updated:'cập nhật phiên bản',verify:'đã nhập, chờ xác minh',poster:'poster – chờ duyệt'}[r]))}}}
   const lid=uid(),rec={at:Date.now(),source:'Google Drive',added:st.added+st.poster,updated:st.updated,ok:st.ok,failed:st.failed,pending:st.pending,skipped:st.skipped,note:onlyFailed?'Thử lại file lỗi':''};await S.db.doc('sync/'+lid).set(rec);await save('config/main',{...S.config,lastSync:Date.now(),syncingAt:0});
   w(`Hoàn tất: ${st.added+st.poster} mới, ${st.updated} cập nhật, ${st.ok} thành công, ${st.failed} lỗi, ${st.pending} chờ xác minh, ${st.skipped} không đổi.`);toast(st.failed?`Đồng bộ xong, có ${st.failed} lỗi`:'Đồng bộ hoàn tất',st.failed>0)}
