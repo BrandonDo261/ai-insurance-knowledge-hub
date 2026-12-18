@@ -614,9 +614,13 @@ async function cleanDupes(){if(!guard())return;if(S.syncing)return toast('Đang 
    for(const d of g.slice(1)){for(const p of S.products){let ch=false;const facts=(p.facts||[]).filter(f=>{if(f.doc===d.id){ch=true;return false}return true});const fields={...(p.fields||{})};for(const x of Object.values(fields))if(x.doc===d.id){x.doc=k.id;ch=true}
      if(ch){p.facts=facts;p.fields=fields;await save('products/'+p.id,{facts,fields},true)}}
     await S.db.doc('docs/'+d.id).delete().catch(()=>{});await S.db.doc('texts/'+d.id).delete().catch(()=>{});nd++}}
-  w(`✓ Tài liệu: xóa ${nd} bản trùng`);
+  const have=new Set([...S.posters.map(p=>p.driveId),...(await S.db.collection('pqueue').get()).docs.map(d=>d.data().driveId)].filter(Boolean));let ne=0;
+  for(const d of S.docs.filter(d=>d.status==='error'&&d.driveId&&have.has(d.driveId))){await S.db.doc('docs/'+d.id).delete().catch(()=>{});ne++}
+  w(`✓ Tài liệu: xóa ${nd} bản trùng, ${ne} báo lỗi thừa (ảnh đã có trong hàng chờ/thư viện)`);
   const assets=await use('assets');if(assets){const rest=(await S.db.collection('pqueue').get()).docs.map(d=>d.data());const used=new Set([...S.posters,...S.docs,...rest].map(x=>x.assetId).filter(Boolean));
-   for(let round=0;round<20;round++){const all=(await assets.list()).assets||[];let n0=na;for(const a of all){const id=a.id||a.opaque_id;if(id&&!used.has(id)){try{await assets.delete(id);na++;if(na%50==0)w(`Đã xóa ${na} ảnh thừa…`)}catch(e){}}}if(na===n0)break}
+   const all=((await assets.list()).assets||[]).filter(a=>a.id&&!used.has(a.id));w(`Kho ảnh: ${all.length} ảnh không còn dùng, đang xóa (có thể mất vài phút)…`);let fail=0;
+   for(const a of all){for(let t=0;t<6;t++){try{await assets.delete(a.id);na++;break}catch(e){if(e?.code==='rate_limited'||e?.code==='store_unavailable'){await new Promise(r=>setTimeout(r,3000*(t+1)));continue}fail++;break}}if(na&&na%50==0)w(`Đã xóa ${na}/${all.length} ảnh thừa…`)}
+   if(fail)w(`(${fail} ảnh không xóa được – bấm dọn lại lần nữa)`)
    w(`✓ Kho ảnh: xóa ${na} ảnh không còn dùng`)}
   w('Xong. Bấm “Thử đồng bộ lại các file lỗi” để nhập lại các file bị lỗi do kho đầy.');toast('Đã dọn dữ liệu trùng')}
  catch(e){w('✗ Lỗi khi dọn: '+(e.message||e))}}
@@ -631,7 +635,7 @@ async function syncNow(onlyFailed){if(!guard())return;if(S.syncing)return;const 
   try{files=await listDrive(mcp,fid)}catch(e){w(`✗ Không đọc được thư mục ${line}: ${e.message||e}`);st.failed++;continue}
   files=files.filter(f=>!/folder|shortcut/.test(f.mime));w(`  ${files.length} file trong thư mục`);
   for(const f of files){const ex=S.docs.find(d=>d.driveId===f.id&&!d.superseded)||S.posters.find(p=>p.driveId===f.id&&!p.superseded)||S.queue.find(q=>q.driveId===f.id);
-   if(onlyFailed){if(!ex||ex.status!=='error')continue}else if(ex&&ex.driveModified&&ex.driveModified===f.modified&&ex.status!=='error'){st.skipped++;continue}
+   if(onlyFailed){if(!ex||ex.status!=='error')continue;if(S.queue.some(q=>q.driveId===f.id)||S.posters.some(p=>p.driveId===f.id)){await S.db.doc('docs/'+ex.id).delete().catch(()=>{});st.skipped++;continue}}else if(ex&&ex.driveModified&&ex.driveModified===f.modified&&ex.status!=='error'){st.skipped++;continue}
    if(/zip|rar|7z|compressed/.test(f.mime)||/\.(zip|rar|7z)$/i.test(f.name)){if(!ex){const zid=uid();await S.db.doc('docs/'+zid).set({title:f.name.replace(/\.[^.]+$/,''),fileName:f.name,line,insurer:insurers().find(i=>norm(f.name+' '+(f.path||'')).includes(norm(i)))||'',productId:'',docType:'Khác',source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,status:'verify',error:'File nén: hệ thống chưa đọc được bên trong. Giải nén lên Drive (cùng thư mục) rồi đồng bộ lại để nhập từng tài liệu.',version:1,at:Date.now()});st.added++;st.pending++;w(`  • ${f.name}: file nén – chỉ lưu link, cần giải nén`)}else st.skipped++;continue}
    if(/^(video|audio)\//.test(f.mime)){if(!ex){const vid=uid();await S.db.doc('docs/'+vid).set({title:f.name.replace(/\.[^.]+$/,''),fileName:f.name,line,insurer:insurers().find(i=>norm(f.name).includes(norm(i)))||'',productId:'',docType:'Tài liệu đào tạo',source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,status:'ok',error:'',note:'Video: chỉ lưu tên và link, không đọc nội dung',version:1,at:Date.now()});st.added++;st.ok++;w(`  • ${f.name}: video – lưu link`)}else st.skipped++;continue}
    w(`  • ${f.path?f.path+' / ':''}${f.name}…`);const r=await ingestDrive(mcp,f,line,ex&&!onlyFailed&&ex.status!=='error'&&ex.fileName?ex:undefined);
