@@ -432,7 +432,7 @@ function vProduct(id,tab='overview'){const p=prod(id);if(!p){page('<div class="w
  <div class="row small"><a href="#search">Tra cứu</a><span class="muted">/ ${esc(p.insurer)} / ${esc(p.name)}</span></div>
  <div class="card" style="background:var(--g);color:#fff;border:0">
   <div class="row between"><div><div style="opacity:.85;font-weight:600">${esc(p.insurer)} · ${p.line==='BHSK'?'BHSK rời':'BHNT'}</div><h1 style="color:#fff;margin-top:4px">${esc(p.name)}</h1><div style="opacity:.85;margin-top:6px">${p.code?'Mã: '+esc(p.code):''}${p.aliases?' · Tên khác: '+esc(p.aliases):''}</div></div>
-  <div class="row">${statusBadge(p.status)}<button class="own sm" id="pEdit" style="background:#fff;color:var(--g)">Sửa hồ sơ</button>${p.status==='verify'?'<button class="own sm" id="pOk" style="background:var(--y2);color:#13211A">Duyệt hồ sơ</button>':''}</div></div>
+  <div class="row">${statusBadge(p.status)}<button class="own sm" id="pEdit" style="background:#fff;color:var(--g)">Sửa hồ sơ</button><button class="own sm" id="pRead" style="background:#fff;color:var(--g)" title="AI đọc lần lượt các tài liệu đã gán cho sản phẩm này và điền hồ sơ, có trích dẫn nguồn">AI đọc tài liệu sản phẩm</button>${p.status==='verify'?'<button class="own sm" id="pOk" style="background:var(--y2);color:#13211A">Duyệt hồ sơ</button>':''}</div></div>
   <div class="kpis" style="margin-top:16px">${FIELDS.filter(([k])=>p.fields?.[k]?.v!==undefined).map(([k,t])=>`<div class="kpi" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff"><b style="font-size:22px">${esc(fval(k,p.fields[k]))}</b><span style="color:rgba(255,255,255,.85)">${t} ${citeDoc(p.fields[k].doc,p.fields[k].q)}</span></div>`).join('')||'<span style="opacity:.85">Chưa có chỉ số cấu trúc. Chủ sở hữu chạy “AI trích xuất” trên tài liệu gốc.</span>'}</div>
  </div>
  <div class="tabs" id="ptabs">${TABS.map(([k,t])=>{const n=k==='docs'?docs.length:k==='posters'?posts.length:k==='history'?'':(p.facts||[]).filter(f=>f.tab===k).length;return `<button data-t="${k}" class="${k===tab?'on':''}">${t}${n?` (${n})`:''}</button>`}).join('')}</div>
@@ -447,7 +447,7 @@ function vProduct(id,tab='overview'){const p=prod(id);if(!p){page('<div class="w
   $('#ptab').innerHTML=h;bindCommon();bindDocTable();
   $$('[data-delf]').forEach(b=>b.onclick=async()=>{if(!guard())return;const facts=[...p.facts];facts.splice(+b.dataset.delf,1);await save('products/'+p.id,{facts,updatedAt:Date.now()},true);toast('Đã xóa ý')})};
  $$('#ptabs button').forEach(b=>b.onclick=()=>draw(b.dataset.t));draw(tab);
- const e=$('#pEdit');if(e)e.onclick=()=>editProduct(p);const o=$('#pOk');if(o)o.onclick=async()=>{if(!guard())return;await save('products/'+p.id,{status:'ok',history:[...(p.history||[]),{at:Date.now(),text:'Chủ sở hữu duyệt hồ sơ'}]},true);toast('Đã duyệt hồ sơ')}}
+ const e=$('#pEdit');if(e)e.onclick=()=>editProduct(p);const pr=$('#pRead');if(pr)pr.onclick=async()=>{if(!guard())return;await loadTexts();const ds=S.docs.filter(d=>d.productId===p.id&&!d.superseded&&d.status==='ok'&&S.texts[d.id]);if(!ds.length)return toast('Sản phẩm chưa có tài liệu đọc được nội dung',1);pr.disabled=true;let ok=0,bad=0;for(const [i,d] of ds.entries()){pr.textContent=`Đang đọc ${i+1}/${ds.length}…`;try{await retryRL(()=>extractDoc(d.id));ok++}catch(e){bad++}}toast(`Đã đọc ${ok}/${ds.length} tài liệu`+(bad?` · ${bad} lỗi`:''),!!bad);pr.disabled=false;pr.textContent='AI đọc tài liệu sản phẩm'};const o=$('#pOk');if(o)o.onclick=async()=>{if(!guard())return;await save('products/'+p.id,{status:'ok',history:[...(p.history||[]),{at:Date.now(),text:'Chủ sở hữu duyệt hồ sơ'}]},true);toast('Đã duyệt hồ sơ')}}
 function editProduct(p){p=p||{fields:{},facts:[],line:'BHSK'};
  modal(`<h2>${p.id?'Sửa hồ sơ sản phẩm':'Thêm sản phẩm'}</h2><div class="filters" style="margin-top:14px">
  <label class="f">Nghiệp vụ<select id="eL"><option value="BHSK" ${p.line==='BHSK'?'selected':''}>BHSK rời</option><option value="BHNT" ${p.line==='BHNT'?'selected':''}>BHNT</option></select></label>
@@ -508,7 +508,7 @@ function editDoc(d){modal(`<h2>Phân loại tài liệu</h2><div class="filters"
 /* ---------- ghi dữ liệu ---------- */
 function guard(){if(S.demo&&!S.db){toast('Đây là bản xem trước, chưa có cơ sở dữ liệu',1);return false}if(!S.owner){toast('Chỉ chủ sở hữu được chỉnh sửa',1);return false}return true}
 async function retryRL(fn){for(let i=0;;i++){try{return await fn()}catch(e){if(i<5&&/rate|limit|429|unavailable/i.test(String(e?.code||'')+' '+String(e?.message||e))){await new Promise(r=>setTimeout(r,1500*(i+1)));continue}throw e}}}
-async function save(path,obj,merge){const o=JSON.parse(JSON.stringify(obj));delete o.id;return retryRL(()=>merge?S.db.doc(path).update(o):S.db.doc(path).set(o))}
+async function save(path,obj,merge){const o=JSON.parse(JSON.stringify(obj));delete o.id;if(path==='config/main')merge=true;return retryRL(()=>merge?S.db.doc(path).update(o):S.db.doc(path).set(o))}
 
 /* ---------- trích xuất nội dung file ---------- */
 const libs={};function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Không tải được thư viện'));document.head.append(s)}))}
@@ -570,7 +570,7 @@ ${text.slice(0,60000)}`,{modelTier:'default'});
  const fields={...(p.fields||{})};for(const[k,x]of Object.entries(v?.fields||{})){if(x&&x.v!==undefined&&x.v!==null&&FIELDS.some(f=>f[0]===k)&&ok(x.q))fields[k]={v:x.v,doc:id,q:String(x.q||'').slice(0,200)}}
  const grp=S.docs.filter(x=>x.groupKey===d.groupKey).map(x=>x.id);
  const facts=[...(p.facts||[]).filter(f=>!grp.includes(f.doc)),...(v?.facts||[]).filter(f=>FACT_TABS.includes(f.tab)&&f.text).map(f=>({tab:f.tab,text:String(f.text).slice(0,600),q:String(f.q||'').slice(0,200),doc:id,...(ok(f.q)?{}:{unverified:true})}))];
- await save('products/'+pid,{fields,facts,status:'verify',updatedAt:Date.now(),history:[...(p.history||[]),{at:Date.now(),text:'AI trích xuất từ '+d.title}]},true)}
+ const up={fields,facts,status:'verify',updatedAt:Date.now(),history:[...(p.history||[]),{at:Date.now(),text:'AI trích xuất từ '+d.title}]};await save('products/'+pid,up,true);Object.assign(p,up)}
 async function ingestFiles(files){if(!guard()||!files.length)return;const log=$('#upLog');if(log){log.hidden=false;log.textContent=''}const w=t=>{if(log){log.textContent+=t+'\n';log.scrollTop=1e9}};
  const assets=await use('assets');const line=$('#upL')?.value||'';
  for(const f of files){w('• '+f.name+': đang đọc…');try{const r=await extractLocal(f);let assetId='';
@@ -582,7 +582,7 @@ async function ingestFiles(files){if(!guard()||!files.length)return;const log=$(
 async function addLink(u){if(!guard())return;const id=(u.match(/\/d\/([-\w]{20,})/)||u.match(/[?&]id=([-\w]{20,})/)||[])[1];
  if(/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(u)){toast('Đây là link thư mục – hãy cấu hình ở Data Sync Center để đồng bộ tự động');location.hash='sync';return}
  if(id){const mcp=await use('mcp');if(!mcp)return toast('Chưa kết nối Google Drive trong trình duyệt này',1);
-  try{const meta=payloadOf(await mcp.callTool('Google Drive','get_file_metadata',{fileId:id,excludeContentSnippets:true}));const f=normFile(meta.file||meta)||{id};f.id=f.id||id;const r=await ingestDrive(mcp,f,'');toast(r==='error'?'Không đọc được file Drive':'Đã thêm tài liệu từ Drive',r==='error')}catch(e){toast('Lỗi đọc Drive: '+(e.message||e),1)}return}
+  try{const meta=payloadOf(await mcp.callTool('Google Drive','get_file_metadata',{fileId:id,excludeContentSnippets:true}));const f=normFile(meta.file||meta)||{id};f.id=f.id||id;const r=await ingestDrive(mcp,f,'');if(r==='skipped')return toast('File này nằm trong danh sách bỏ qua (hồ sơ khách hàng) – không nhập',1);toast(r==='error'?'Không đọc được file Drive':'Đã thêm tài liệu từ Drive',r==='error')}catch(e){toast('Lỗi đọc Drive: '+(e.message||e),1)}return}
  if(!/^https:\/\//.test(u))return toast('Link phải bắt đầu bằng https://',1);
  const rid=uid();await S.db.doc('docs/'+rid).set({title:u.replace(/^https:\/\//,'').slice(0,80),fileName:u,line:'BHSK',insurer:'',productId:'',docType:'Khác',source:'link',url:u,status:'verify',error:'Link ngoài Google Drive: hệ thống không tự đọc được nội dung, chỉ lưu đường dẫn',version:1,at:Date.now()});toast('Đã lưu link – chờ xác minh')}
 
@@ -593,15 +593,17 @@ function normFile(f){if(!f||typeof f!=='object')return null;const id=f.id||f.fil
 function textOf(p){if(typeof p==='string')return p;if(!p)return '';for(const k of ['content','text','fileContent','body','markdown'])if(typeof p[k]==='string')return p[k];if(p.items)return p.items.map(textOf).join('\n');return ''}
 const folderIds=s=>[...new Set(String(s||'').split(/[\s,]+/).map(folderId).filter(Boolean))];
 function folderId(u){u=(u||'').trim();return (u.match(/folders\/([-\w]{10,})/)||u.match(/[?&]id=([-\w]{10,})/)||[])[1]||(/^[-\w]{10,}$/.test(u)?u:'')}
-const excl=()=>String(S.config.exclude||'').split(/\n|,/).map(x=>norm(x.trim())).filter(Boolean);
+const excl=()=>(String(S.config.exclude||'')+'\n'+String(S.excl?.exclude||'')).split(/\n|,/).map(x=>norm(x.trim())).filter(Boolean);
+const exIds=()=>new Set([...(S.config.excludeIds||[]),...(S.excl?.excludeIds||[])]);
 async function listDrive(mcp,fid){const ex=excl(),skip=n=>ex.some(t=>norm(n).includes(t)),out=[],q=[{id:fid,path:''}],seen=new Set();
  while(q.length&&seen.size<400){const {id,path}=q.shift();if(seen.has(id))continue;seen.add(id);let tok;
   for(let i=0;i<30;i++){const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${id}' in parents and trashed = false`,pageSize:100,excludeContentSnippets:true,...(tok?{pageToken:tok}:{})}));
-   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f||skip(f.name)||(S.config.excludeIds||[]).includes(f.id))continue;if(/folder/.test(f.mime))q.push({id:f.id,path:path?path+' / '+f.name:f.name});else if(!out.some(o=>o.id===f.id))out.push({...f,path})}
+   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f||skip(f.name)||exIds().has(f.id))continue;if(/folder/.test(f.mime))q.push({id:f.id,path:path?path+' / '+f.name:f.name});else if(!out.some(o=>o.id===f.id))out.push({...f,path})}
    tok=p.nextPageToken||p.next_page_token;if(!tok||!arr.length)break}}
  return out}
 function b64Blob(b64,type){const s=atob(b64.replace(/^data:[^,]+,/,'')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type})}
 async function ingestDrive(mcp,f,line,prev){try{
+ if(exIds().has(f.id)||excl().some(t=>norm(f.name).includes(t)))return 'skipped';
  if(/^image\//.test(f.mime)){const p=payloadOf(await mcp.callTool('Google Drive','download_file_content',{fileId:f.id}));const b64=p.content||p.data||p.base64||textOf(p);const blob=b64Blob(b64,f.mime);const assets=await use('assets');const a=assets?await assets.upload(blob):null;
   let ocr='';try{ocr=textOf(payloadOf(await mcp.callTool('Google Drive','read_file_content',{fileId:f.id})))}catch(e){}
   await storePoster({blob,assetId:a?.id||'',name:f.name,ocr,driveId:f.id,driveModified:f.modified,url:f.url,line,auto:true});return 'poster'}
@@ -843,6 +845,7 @@ refresh();
  const sub=(col,key,q)=>(q||db.collection(col)).onSnapshot(sn=>{S[key]=sn.docs.map(d=>({...d.data(),id:d.id}));if(key==='logs')S.logs.sort((a,b)=>b.at-a.at);later()},e=>console.warn(col,e));
  sub('products','products');sub('docs','docs');sub('posters','posters');sub('sync','logs');
  if(S.owner)db.collection('pqueue').onSnapshot(sn=>{S.queue=sn.docs.map(d=>({...d.data(),qid:d.id}));drawQueue()},()=>{});
+ db.doc('config/exclude').onSnapshot(sn=>{S.excl=sn.exists?sn.data():{}},()=>{});
  db.doc('config/main').onSnapshot(sn=>{if(sn.exists){S.config={...S.config,...sn.data()};schedule();later()}},()=>{});
  S.loaded=true;refresh()})();
 }
