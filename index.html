@@ -507,7 +507,8 @@ function editDoc(d){modal(`<h2>Phân loại tài liệu</h2><div class="filters"
 
 /* ---------- ghi dữ liệu ---------- */
 function guard(){if(S.demo&&!S.db){toast('Đây là bản xem trước, chưa có cơ sở dữ liệu',1);return false}if(!S.owner){toast('Chỉ chủ sở hữu được chỉnh sửa',1);return false}return true}
-async function save(path,obj,merge){const o=JSON.parse(JSON.stringify(obj));delete o.id;if(merge)await S.db.doc(path).update(o);else await S.db.doc(path).set(o)}
+async function retryRL(fn){for(let i=0;;i++){try{return await fn()}catch(e){if(i<5&&/rate|limit|429|unavailable/i.test(String(e?.code||'')+' '+String(e?.message||e))){await new Promise(r=>setTimeout(r,1500*(i+1)));continue}throw e}}}
+async function save(path,obj,merge){const o=JSON.parse(JSON.stringify(obj));delete o.id;return retryRL(()=>merge?S.db.doc(path).update(o):S.db.doc(path).set(o))}
 
 /* ---------- trích xuất nội dung file ---------- */
 const libs={};function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Không tải được thư viện'));document.head.append(s)}))}
@@ -596,7 +597,7 @@ const excl=()=>String(S.config.exclude||'').split(/\n|,/).map(x=>norm(x.trim()))
 async function listDrive(mcp,fid){const ex=excl(),skip=n=>ex.some(t=>norm(n).includes(t)),out=[],q=[{id:fid,path:''}],seen=new Set();
  while(q.length&&seen.size<400){const {id,path}=q.shift();if(seen.has(id))continue;seen.add(id);let tok;
   for(let i=0;i<30;i++){const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${id}' in parents and trashed = false`,pageSize:100,excludeContentSnippets:true,...(tok?{pageToken:tok}:{})}));
-   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f||skip(f.name))continue;if(/folder/.test(f.mime))q.push({id:f.id,path:path?path+' / '+f.name:f.name});else if(!out.some(o=>o.id===f.id))out.push({...f,path})}
+   const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);for(const x of arr){const f=normFile(x.file||x);if(!f||skip(f.name)||(S.config.excludeIds||[]).includes(f.id))continue;if(/folder/.test(f.mime))q.push({id:f.id,path:path?path+' / '+f.name:f.name});else if(!out.some(o=>o.id===f.id))out.push({...f,path})}
    tok=p.nextPageToken||p.next_page_token;if(!tok||!arr.length)break}}
  return out}
 function b64Blob(b64,type){const s=atob(b64.replace(/^data:[^,]+,/,'')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type})}
@@ -764,8 +765,8 @@ async function mergeProducts(g,w){if(!guard())return;const m=pickMain(g),others=
  for(const o of others){for(const f of o.facts||[])if(!seen.has(norm(f.text))){seen.add(norm(f.text));facts.push(f)}for(const[k,v]of Object.entries(o.fields||{}))if(!fields[k])fields[k]=v;if(norm(o.name)!==norm(m.name))al.add(o.name);
   for(const d of S.docs.filter(d=>d.productId===o.id)){d.productId=m.id;await save('docs/'+d.id,{productId:m.id},true)}
   for(const x of S.posters.filter(x=>x.productId===o.id))await save('posters/'+x.id,{productId:m.id},true);
-  for(const x of S.queue.filter(x=>x.productId===o.id))await S.db.doc('pqueue/'+x.qid).update({productId:m.id}).catch(()=>{});
-  await S.db.doc('products/'+o.id).delete();S.products=S.products.filter(p=>p.id!==o.id)}
+  for(const x of S.queue.filter(x=>x.productId===o.id))await retryRL(()=>S.db.doc('pqueue/'+x.qid).update({productId:m.id}).catch(()=>{}));
+  await retryRL(()=>S.db.doc('products/'+o.id).delete());S.products=S.products.filter(p=>p.id!==o.id)}
  const ins=m.insurer&&m.insurer!=='Chưa rõ hãng'?m.insurer:(others.find(o=>o.insurer&&o.insurer!=='Chưa rõ hãng')?.insurer||m.insurer);
  await save('products/'+m.id,{facts,fields,insurer:ins,aliases:[...al].join(', '),updatedAt:Date.now(),history:[...(m.history||[]),{at:Date.now(),text:'Gộp từ: '+others.map(o=>o.name).join(', ')}]},true);
  m.insurer=ins;m.facts=facts;m.fields=fields;
