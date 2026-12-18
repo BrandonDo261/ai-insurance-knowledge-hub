@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Insurance Knowledge Hub</title>
+<meta name="claude:search" content="Trung tâm tri thức bảo hiểm: tra cứu, so sánh sản phẩm bảo hiểm sức khỏe và nhân thọ, thư viện tài liệu và poster, trợ lý AI hỏi đáp có trích dẫn nguồn. Giao diện SaaS màu xanh lá với thanh menu bên trái, đồng bộ tài liệu từ Google Drive. Còn gọi là knowledge base, cổng tra cứu nghiệp vụ, insurance wiki.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--g:#00843D;--g2:light-dark(#006B31,#3BC27A);--gs:light-dark(#E6F4EC,#123222);
+--y:light-dark(#FFF4C2,#3A3214);--y2:#F2BE2E;
+--bg:light-dark(#F3F5F4,#0E1511);--card:light-dark(#FFFFFF,#16201A);--ink:light-dark(#13211A,#E7EFE9);
+--mute:light-dark(#5A6A61,#9AAEA2);--line:light-dark(#E1E7E3,#26352C);--red:light-dark(#C62828,#FF7A70);--amber:light-dark(#9A6700,#F2BE2E)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Be Vietnam Pro",system-ui,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:var(--g2)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--g);outline-offset:1px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;background:var(--gs);color:var(--g2)}
+button.pri{background:var(--g);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button.sm{min-height:34px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+h1,h2,h3{line-height:1.12;margin:0}
+h1{font-size:clamp(28px,4vw,44px);font-weight:800}
+h2{font-size:22px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+.app{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100%}
+nav.side{background:var(--card);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 16px}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--g);display:grid;place-items:center;flex:none}
+.brand b{display:block;font-size:15px;line-height:1.2}
+.brand small{color:var(--mute);font-size:12.5px;line-height:1.25;display:block}
+nav.side a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:500;min-height:44px}
+nav.side a svg{flex:none;width:20px;height:20px;stroke:var(--mute)}
+nav.side a:hover{background:var(--bg)}
+nav.side a.on{background:var(--g);color:#fff}
+nav.side a.on svg{stroke:#fff}
+.who{margin-top:auto;padding:12px;border-radius:12px;background:var(--y);font-size:13.5px}
+.who b{display:block}
+main{padding:0 0 48px}
+.top{display:none;align-items:center;gap:10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.wrap{max-width:1240px;margin:0 auto;padding:24px clamp(16px,3vw,36px)}
+.hero{background:var(--g);color:#fff;padding:32px clamp(16px,3vw,36px) 28px}
+.hero .in{max-width:1240px;margin:0 auto}
+.hero p{margin:8px 0 0;opacity:.92;max-width:70ch}
+.hero h1{color:#fff}
+.bigsearch{display:flex;gap:8px;margin-top:20px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.bigsearch input{border:0;background:transparent;color:#13211A;font-size:17px}
+.bigsearch input::placeholder{color:#6b7a71}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.grid{display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.kpi span{color:var(--mute);font-size:13.5px}
+.kpi.warn b{color:var(--amber)}.kpi.bad b{color:var(--red)}.kpi.good b{color:var(--g2)}
+.hero .kpis{margin-top:18px}
+.hero .kpi{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#fff}
+.hero .kpi span{color:rgba(255,255,255,.85)}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.muted{color:var(--mute)}
+.small{font-size:13.5px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--gs);color:var(--g2);white-space:nowrap}
+.badge.y{background:var(--y);color:var(--amber)}
+.badge.r{background:light-dark(#FDECEA,#3a1715);color:var(--red)}
+.badge.n{background:var(--bg);color:var(--mute)}
+.banner{background:var(--y);border:1px solid light-dark(#F0DB86,#5a4a14);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{background:transparent;color:var(--ink);min-height:38px;font-weight:500}
+.seg button.on{background:var(--g);color:#fff}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--mute);font-weight:500}
+label.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14.5px}
+label.ck input{width:20px;height:20px;min-height:0;accent-color:var(--g)}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;transition:border-color .15s}
+.pc:hover{border-color:var(--g)}
+.pc .ins{font-size:13px;color:var(--mute);font-weight:600}
+.pc h3{font-size:18px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:13.5px}
+.facts div span{display:block;color:var(--mute);font-size:12.5px}
+.facts div b{font-weight:600}
+.cite{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin:0 2px;border-radius:6px;background:var(--y);color:var(--amber);font-size:12px;font-weight:700;text-decoration:none;vertical-align:1px}
+.snip{border-left:3px solid var(--g);padding:8px 12px;background:var(--bg);border-radius:0 10px 10px 0;font-size:14.5px}
+mark{background:var(--y);color:inherit;border-radius:3px;padding:0 2px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.tabs button{flex:none;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:500;min-height:40px}
+.tabs button.on{background:var(--g);border-color:var(--g);color:#fff}
+.fact{padding:12px 0;border-bottom:1px solid var(--line)}
+.fact:last-child{border:0}
+.src{font-size:13px;color:var(--mute);margin-top:4px}
+.src q{font-style:italic}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--bg)}
+.chat{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.chat header{display:flex;gap:12px;align-items:center;padding:14px 18px;background:var(--gs);border-bottom:1px solid var(--line)}
+.chat header h2{font-size:17px;color:var(--g2)}
+.msgs{padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-height:260px;max-height:520px;overflow-y:auto}
+.msg{max-width:88%;padding:11px 14px;border-radius:14px;font-size:15px;white-space:normal}
+.msg.u{align-self:flex-end;background:var(--g);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--bg);border-bottom-left-radius:4px}
+.msg ul{margin:6px 0;padding-left:20px}
+.msg p{margin:0 0 6px}
+.msg .srcs{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--mute)}
+.sugs{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 12px}
+.sugs button{background:var(--y);color:var(--ink);font-weight:500;font-size:14px;min-height:36px;border-radius:99px}
+.compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.compose textarea{min-height:48px;max-height:160px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:20px;text-align:center;background:var(--bg);transition:.15s}
+.drop.over{border-color:var(--g);background:var(--gs)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.pt{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;padding:0;text-align:left;color:inherit;font-weight:400;min-height:0;display:block;width:100%}
+.pt img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--bg)}
+.pt div{padding:8px 10px;font-size:13.5px}
+.pt div b{display:block;font-size:14px;line-height:1.3}
+.tree{font-size:14px}
+.tree details{margin-left:10px}
+.tree summary{cursor:pointer;padding:6px 4px;border-radius:8px}
+.tree a{display:block;padding:5px 8px;border-radius:8px;text-decoration:none;color:var(--ink)}
+.tree a.on,.tree a:hover{background:var(--gs);color:var(--g2)}
+.side2{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px}
+.status{display:flex;gap:12px;align-items:flex-start}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:6px;background:var(--mute)}
+.dot.ok{background:#1FA45A}.dot.bad{background:var(--red)}.dot.wait{background:var(--y2)}
+.bar{height:12px;border-radius:6px;background:var(--g)}
+.bars .r{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.logbox{font-size:13.5px;background:var(--bg);border-radius:12px;padding:12px;max-height:240px;overflow-y:auto;white-space:pre-wrap}
+.modal{position:fixed;inset:0;background:rgba(8,20,13,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.open{display:flex}
+.modal .box{background:var(--card);border-radius:18px;max-width:880px;width:100%;max-height:92vh;overflow:auto;padding:22px}
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60}
+.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:360px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast.bad{background:var(--red);color:#fff}
+.empty{text-align:center;padding:36px 16px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.own{display:none!important}
+body.owner .own{display:revert!important}
+body.owner .vonly{display:none!important}
+.pre{white-space:pre-wrap;font-size:14px;background:var(--bg);border-radius:12px;padding:14px;max-height:50vh;overflow:auto}
+.rq{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.rq img{width:100%;border-radius:10px}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+@media(max-width:980px){.two,.side2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}
+nav.side{position:fixed;left:0;top:0;width:270px;z-index:40;transform:translateX(-100%);transition:transform .2s}
+body.nav nav.side{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
+.top{display:flex}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}
+.facts{grid-template-columns:minmax(0,1fr)}.bars .r{grid-template-columns:minmax(0,1fr) 70px}.bars .r .bw{grid-column:1/-1}.rq{grid-template-columns:minmax(0,1fr)}.msg{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<nav class="side" id="side">
+  <div class="brand">
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4 6v6c0 5 3.4 8.6 8 9.5 4.6-.9 8-4.5 8-9.5V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div>
+    <div><b>Knowledge Hub</b><small>Phương Linh Insurance · since 2015</small></div>
+  </div>
+  <div id="navlinks"></div>
+  <div class="who" id="who"><b>Đang kiểm tra quyền…</b></div>
+</nav>
+<main>
+  <div class="top"><button class="ghost sm" id="menuBtn" aria-label="Mở menu">Menu</button><b>AI Insurance Knowledge Hub</b></div>
+  <div id="demoBar"></div>
+  <div id="main"><div class="wrap"><p>Đang tải trung tâm tri thức…</p></div></div>
+</main>
+</div>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="toasts" id="toasts"></div>
+<input type="file" id="fileIn" multiple hidden>
+<input type="file" id="posterIn" multiple accept="image/*" hidden>
+
+<script>
+{
+/* ---------- tiện ích ---------- */
+const use=n=>{try{return self.claude?.use?.(n)??Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.toLocaleString('vi-VN',{hour12:false})};
+const fdate=t=>t?new Date(t).toLocaleString('vi-VN',{hour12:false,day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+const safeUrl=u=>/^https:\/\//.test(u||'')||/^\/_blob\//.test(u||'')||/^data:image\//.test(u||'')?u:'';
+const hash=s=>{let h=0;s=String(s).slice(0,8000);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h.toString(36)};
+
+/* ---------- danh mục ---------- */
+const ICONS={dashboard:'M3 12 12 4l9 8M5 10v10h14V10',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3',library:'M5 4h4v16H5zM10 4h4v16h-4zM15 5l3.5-1 3 15-3.5 1z',posters:'M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5M15 8.5a1 1 0 1 0 0 .1',assistant:'M4 5h16v11H9l-5 4zM8 10h.01M12 10h.01M16 10h.01',compare:'M4 6h7v14H4zM13 4h7v16h-7z',sync:'M20 8A8 8 0 0 0 5.3 6.3L4 8M4 4v4h4M4 16a8 8 0 0 0 14.7 1.7L20 16M20 20v-4h-4',data:'M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',users:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 3.5a4 4 0 0 1 0 7.5M22 21c0-3-1.5-5-4-5.7',settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1.5-3.5-2.2.5-1.6-1.6.5-2.2L12.7 3l-1 2h-1.4l-1-2L5.8 4.2l.5 2.2-1.6 1.6-2.2-.5L1 11l2 1v1.4l-2 1 1.5 3.5 2.2-.5 1.6 1.6-.5 2.2L9.3 21l1-2h1.4l1 2 3.5-1.5-.5-2.2 1.6-1.6 2.2.5L21 13l-2-1z'};
+const NAV=[['dashboard','Dashboard – Tổng quan'],['search','Tra cứu sản phẩm'],['library','Thư viện tài liệu'],['posters','Thư viện Poster'],['assistant','AI Insurance Assistant'],['compare','So sánh sản phẩm'],['sync','Data Sync Center'],['data','Quản lý dữ liệu'],['users','Quản lý người dùng'],['settings','Cài đặt']];
+const INSURERS=['MIC','Bảo Việt','PVI','BIC','VBI','Liberty','Generali','Chubb','AIA','Manulife','Dai-ichi','Prudential','FWD','Sun Life','Hanwha Life','BIDV MetLife','MB Ageas','Bảo Minh','PTI','Pacific Cross'];
+const DOCTYPES=['Quy tắc điều khoản','Giới thiệu sản phẩm','Biểu phí','Bảng quyền lợi','Bảng minh họa','Danh mục bệnh','Quy định bồi thường','Bảo lãnh viện phí','Tài liệu đào tạo','Bảng so sánh','Khác'];
+const TABS=[['overview','Tổng quan'],['benefits','Quyền lợi'],['premium','Biểu phí'],['terms','Quy tắc & điều khoản'],['waiting','Thời gian chờ'],['special','Bệnh đặc biệt'],['preexisting','Bệnh có sẵn'],['exclusions','Điểm loại trừ'],['eligibility','Điều kiện tham gia'],['underwriting','Thẩm định bảo hiểm'],['claims','Bồi thường'],['docs','Tài liệu gốc'],['posters','Poster'],['history','Lịch sử cập nhật']];
+const FACT_TABS=TABS.slice(0,11).map(t=>t[0]);
+const FIELDS=[['inpatient','Nội trú tối đa'],['waiting','Chờ bệnh thông thường'],['copay','Đồng chi trả'],['minAgeDays','Tuổi tham gia từ'],['maxAge','Tuổi tham gia đến'],['maternity','Thai sản'],['outpatient','Ngoại trú'],['dental','Nha khoa']];
+const INFO=[['Quy tắc và điều khoản','terms','quy tac dieu khoan'],['Quyền lợi bảo hiểm','benefits','quyen loi'],['Biểu phí','premium','phi bieu phi'],['Thời gian chờ','waiting','thoi gian cho'],['Bệnh đặc biệt','special','benh dac biet'],['Bệnh có sẵn','preexisting','benh co san'],['Điểm loại trừ','exclusions','loai tru'],['Điều kiện tham gia','eligibility','dieu kien tham gia'],['Độ tuổi tham gia','eligibility','tuoi'],['Điều kiện thẩm định','underwriting','tham dinh'],['Quy định bồi thường','claims','boi thuong'],['Bảo lãnh viện phí','claims','bao lanh'],['Đồng chi trả','benefits','dong chi tra'],['Giới hạn phụ','benefits','gioi han phu'],['Giới hạn tổng','benefits','gioi han tong'],['Quyền lợi thai sản','benefits','thai san'],['Quyền lợi ngoại trú','benefits','ngoai tru'],['Quyền lợi nội trú','benefits','noi tru'],['Quyền lợi nha khoa','benefits','nha khoa'],['Quyền lợi tai nạn','benefits','tai nan'],['Quyền lợi bệnh hiểm nghèo','benefits','hiem ngheo'],['Điều kiện tái tục','terms','tai tuc']];
+const PKINDS={BHSK:['Poster quyền lợi','Poster biểu phí','Poster truyền thông','Poster ưu đãi'],BHNT:['Poster sản phẩm','Poster quyền lợi','Poster bổ trợ','Poster truyền thông']};
+const SUGS=['Sản phẩm nào có thời gian chờ bệnh thông thường 30 ngày?','Hãng nào có quyền lợi nội trú 500 triệu?','Những sản phẩm nào bảo vệ trẻ từ 15 ngày tuổi?','Những sản phẩm nào không đồng chi trả?','Khách hàng từng mổ ruột thừa có tham gia được không?'];
+
+/* ---------- dữ liệu mẫu (không phải sản phẩm thật) ---------- */
+const svgPoster=(t,s,c)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${c}"/><circle cx="250" cy="70" r="110" fill="#fff" opacity=".12"/><rect x="24" y="250" width="252" height="120" rx="16" fill="#fff" opacity=".95"/><text x="24" y="60" font-family="Arial" font-size="15" fill="#fff" opacity=".9">DỮ LIỆU MẪU</text><text x="24" y="120" font-family="Arial" font-weight="bold" font-size="30" fill="#fff">${t}</text><text x="40" y="300" font-family="Arial" font-size="17" fill="#13211A">${s}</text><text x="40" y="330" font-family="Arial" font-size="14" fill="#5A6A61">Phương Linh Insurance</text></svg>`);
+const DEMO={
+products:[
+ {id:'m1',line:'BHSK',insurer:'Hãng mẫu A',name:'An Tâm Mẫu Plus',code:'ATM-01',aliases:'An Tâm Plus',status:'ok',updatedAt:Date.now()-864e5*3,
+  fields:{inpatient:{v:500,doc:'md1',q:'Giới hạn quyền lợi nội trú: 500.000.000 đồng/năm'},waiting:{v:30,doc:'md1',q:'Bệnh thông thường: 30 ngày'},copay:{v:0,doc:'md1',q:'Không áp dụng đồng chi trả'},minAgeDays:{v:15,doc:'md1',q:'Tuổi tham gia: từ 15 ngày tuổi đến 65 tuổi'},maxAge:{v:65,doc:'md1',q:'đến 65 tuổi'},maternity:{v:true,doc:'md1',q:'Quyền lợi thai sản'},outpatient:{v:true,doc:'md1',q:'Quyền lợi ngoại trú'},dental:{v:false,doc:'md1',q:''}},
+  facts:[{tab:'overview',text:'BHSK cá nhân, bảo vệ nội trú, ngoại trú và thai sản; tái tục hằng năm.',doc:'md1'},{tab:'waiting',text:'Bệnh thông thường 30 ngày; bệnh đặc biệt, bệnh có sẵn 365 ngày; thai sản 270 ngày; tai nạn không áp dụng.',doc:'md1',q:'Bệnh thông thường: 30 ngày'},{tab:'benefits',text:'Nội trú tối đa 500 triệu/năm; ngoại trú tối đa 20 triệu/năm, 2 triệu/lần khám.',doc:'md1'},{tab:'exclusions',text:'Loại trừ điều trị thẩm mỹ, bệnh bẩm sinh, hậu quả của rượu bia và chất kích thích.',doc:'md1'},{tab:'claims',text:'Bảo lãnh viện phí tại hệ thống bệnh viện liên kết; hồ sơ bồi thường nộp trong 90 ngày kể từ ngày ra viện.',doc:'md2'},{tab:'eligibility',text:'Từ 15 ngày tuổi đến 65 tuổi; trẻ dưới 6 tuổi tham gia cùng bố hoặc mẹ.',doc:'md1'}]},
+ {id:'m2',line:'BHSK',insurer:'Hãng mẫu B',name:'Sức Khỏe Vàng Mẫu',code:'SKV',aliases:'SK Vàng',status:'ok',updatedAt:Date.now()-864e5*9,
+  fields:{inpatient:{v:300,doc:'md3',q:'Nội trú: 300 triệu đồng/năm'},waiting:{v:30,doc:'md3',q:'Bệnh thông thường 30 ngày'},copay:{v:20,doc:'md3',q:'đồng chi trả 20%'},minAgeDays:{v:365,doc:'md3',q:'từ 1 tuổi'},maxAge:{v:60,doc:'md3',q:'đến 60 tuổi'},maternity:{v:false,doc:'md3',q:''},outpatient:{v:true,doc:'md3',q:''},dental:{v:true,doc:'md3',q:''}},
+  facts:[{tab:'overview',text:'BHSK cá nhân, có nha khoa và ngoại trú.',doc:'md3'},{tab:'benefits',text:'Người được bảo hiểm trên 60 tuổi tái tục áp dụng đồng chi trả 20%.',doc:'md3',q:'đồng chi trả 20%'},{tab:'waiting',text:'Bệnh thông thường 30 ngày; bệnh đặc biệt 365 ngày.',doc:'md3'}]},
+ {id:'m3',line:'BHSK',insurer:'Hãng mẫu C',name:'Kim Cương Mẫu',code:'KCM',aliases:'',status:'verify',updatedAt:Date.now()-864e5,
+  fields:{inpatient:{v:1000,doc:'md4',q:'Nội trú 1 tỷ đồng/năm'},waiting:{v:60,doc:'md4',q:'bệnh thông thường 60 ngày'},copay:{v:0,doc:'md4',q:''},minAgeDays:{v:30,doc:'md4',q:'30 ngày tuổi'},maxAge:{v:70,doc:'md4',q:''},maternity:{v:true,doc:'md4',q:''},outpatient:{v:true,doc:'md4',q:''},dental:{v:true,doc:'md4',q:''}},
+  facts:[{tab:'overview',text:'Gói cao cấp, phạm vi toàn cầu trừ Mỹ.',doc:'md4'},{tab:'preexisting',text:'Bệnh có sẵn được chi trả sau 12 tháng, giới hạn 50% quyền lợi nội trú.',doc:'md4'}]},
+ {id:'m4',line:'BHNT',insurer:'Hãng mẫu A',name:'Hành Trang Mẫu',code:'HTM',aliases:'',status:'ok',updatedAt:Date.now()-864e5*20,
+  fields:{minAgeDays:{v:30,doc:'md5',q:'từ 30 ngày tuổi'},maxAge:{v:60,doc:'md5',q:'đến 60 tuổi'}},
+  facts:[{tab:'overview',text:'Bảo hiểm liên kết chung, thời hạn đến 99 tuổi.',doc:'md5'},{tab:'benefits',text:'Quyền lợi tử vong: số tiền bảo hiểm cộng giá trị tài khoản; quyền lợi đáo hạn: giá trị tài khoản.',doc:'md5'},{tab:'terms',text:'Được rút một phần giá trị tài khoản từ năm hợp đồng thứ 3.',doc:'md5'}]},
+ {id:'m5',line:'BHNT',insurer:'Hãng mẫu D',name:'Tích Lũy Mẫu',code:'TLM',aliases:'',status:'ok',updatedAt:Date.now()-864e5*40,
+  fields:{minAgeDays:{v:15,doc:'md6',q:'15 ngày tuổi'},maxAge:{v:65,doc:'md6',q:''}},
+  facts:[{tab:'overview',text:'Bảo hiểm hỗn hợp, thời hạn 15–20 năm.',doc:'md6'},{tab:'benefits',text:'Quyền lợi bệnh hiểm nghèo: chi trả 50% số tiền bảo hiểm khi chẩn đoán giai đoạn sớm.',doc:'md6'}]}
+],
+docs:[
+ {id:'md1',title:'Quy tắc An Tâm Mẫu Plus',fileName:'QT_AnTamMau_2026.pdf',line:'BHSK',insurer:'Hãng mẫu A',productId:'m1',docType:'Quy tắc điều khoản',source:'drive',status:'ok',version:2,at:Date.now()-864e5*3},
+ {id:'md2',title:'Hướng dẫn bồi thường An Tâm Mẫu',fileName:'HD_BoiThuong.docx',line:'BHSK',insurer:'Hãng mẫu A',productId:'m1',docType:'Quy định bồi thường',source:'upload',status:'ok',version:1,at:Date.now()-864e5*5},
+ {id:'md3',title:'Bảng quyền lợi Sức Khỏe Vàng Mẫu',fileName:'BQL_SKV.xlsx',line:'BHSK',insurer:'Hãng mẫu B',productId:'m2',docType:'Bảng quyền lợi',source:'drive',status:'ok',version:1,at:Date.now()-864e5*9},
+ {id:'md4',title:'Giới thiệu Kim Cương Mẫu (bản scan)',fileName:'KimCuong_scan.pdf',line:'BHSK',insurer:'Hãng mẫu C',productId:'m3',docType:'Giới thiệu sản phẩm',source:'drive',status:'verify',version:1,at:Date.now()-864e5},
+ {id:'md5',title:'Điều khoản Hành Trang Mẫu',fileName:'DK_HanhTrang.pdf',line:'BHNT',insurer:'Hãng mẫu A',productId:'m4',docType:'Quy tắc điều khoản',source:'drive',status:'ok',version:1,at:Date.now()-864e5*20},
+ {id:'md6',title:'Tài liệu đào tạo Tích Lũy Mẫu',fileName:'DaoTao_TLM.pptx',line:'BHNT',insurer:'Hãng mẫu D',productId:'m5',docType:'Tài liệu đào tạo',source:'drive',status:'error',error:'Không đọc được trang 4–6',version:1,at:Date.now()-864e5*40},
+ {id:'md0',title:'Quy tắc An Tâm Mẫu Plus',fileName:'QT_AnTamMau_2025.pdf',line:'BHSK',insurer:'Hãng mẫu A',productId:'m1',docType:'Quy tắc điều khoản',source:'drive',status:'ok',version:1,superseded:true,at:Date.now()-864e5*200}
+],
+texts:{
+ md1:'QUY TẮC BẢO HIỂM AN TÂM MẪU PLUS (dữ liệu mẫu). Tuổi tham gia: từ 15 ngày tuổi đến 65 tuổi. Giới hạn quyền lợi nội trú: 500.000.000 đồng/năm. Quyền lợi ngoại trú: 20.000.000 đồng/năm. Quyền lợi thai sản sau thời gian chờ 270 ngày. Thời gian chờ: Bệnh thông thường: 30 ngày; bệnh đặc biệt và bệnh có sẵn: 365 ngày. Không áp dụng đồng chi trả. Điểm loại trừ: điều trị thẩm mỹ, dị tật bẩm sinh, hậu quả rượu bia. Người từng phẫu thuật ruột thừa đã hồi phục hoàn toàn trên 6 tháng được nhận bảo hiểm bình thường, kê khai trong giấy yêu cầu.',
+ md2:'HƯỚNG DẪN BỒI THƯỜNG (dữ liệu mẫu). Bảo lãnh viện phí tại các bệnh viện liên kết khi xuất trình thẻ bảo hiểm và CCCD. Hồ sơ bồi thường nộp trong vòng 90 ngày kể từ ngày ra viện, gồm giấy ra viện, hóa đơn, bảng kê chi phí.',
+ md3:'BẢNG QUYỀN LỢI SỨC KHỎE VÀNG MẪU (dữ liệu mẫu). Nội trú: 300 triệu đồng/năm. Tham gia từ 1 tuổi đến 60 tuổi. Bệnh thông thường 30 ngày. Người trên 60 tuổi tái tục áp dụng đồng chi trả 20%. Nha khoa 5 triệu/năm.',
+ md4:'GIỚI THIỆU KIM CƯƠNG MẪU (dữ liệu mẫu, bản scan đọc được một phần). Nội trú 1 tỷ đồng/năm. Tham gia từ 30 ngày tuổi. Thời gian chờ bệnh thông thường 60 ngày. Bệnh có sẵn chi trả sau 12 tháng.',
+ md5:'ĐIỀU KHOẢN HÀNH TRANG MẪU (dữ liệu mẫu). Tuổi tham gia từ 30 ngày tuổi đến 60 tuổi. Quyền lợi tử vong bằng số tiền bảo hiểm cộng giá trị tài khoản. Rút một phần giá trị tài khoản từ năm hợp đồng thứ 3. Giá trị hoàn lại được tính theo bảng minh họa.',
+ md6:'TÀI LIỆU ĐÀO TẠO TÍCH LŨY MẪU (dữ liệu mẫu). Tuổi tham gia 15 ngày tuổi đến 65 tuổi. Bệnh hiểm nghèo giai đoạn sớm chi trả 50% số tiền bảo hiểm.'
+},
+posters:[
+ {id:'mp1',title:'Quyền lợi An Tâm Mẫu Plus',line:'BHSK',insurer:'Hãng mẫu A',productId:'m1',kind:'Poster quyền lợi',url:svgPoster('An Tâm Mẫu','Nội trú 500 triệu/năm','#00843D'),ocr:'An Tâm Mẫu Plus nội trú 500 triệu',version:1,at:Date.now()-864e5*2},
+ {id:'mp2',title:'Biểu phí Sức Khỏe Vàng Mẫu',line:'BHSK',insurer:'Hãng mẫu B',productId:'m2',kind:'Poster biểu phí',url:svgPoster('SK Vàng Mẫu','Phí từ 2,1 triệu/năm','#B7860B'),ocr:'Sức Khỏe Vàng biểu phí',version:1,at:Date.now()-864e5*8},
+ {id:'mp3',title:'Hành Trang Mẫu – sản phẩm',line:'BHNT',insurer:'Hãng mẫu A',productId:'m4',kind:'Poster sản phẩm',url:svgPoster('Hành Trang','Bảo vệ đến 99 tuổi','#0B5D3A'),ocr:'Hành Trang Mẫu bảo vệ đến 99 tuổi',version:1,at:Date.now()-864e5*19}
+],
+logs:[{id:'ml1',at:Date.now()-36e5*5,source:'Google Drive (2 thư mục)',added:3,updated:1,ok:3,failed:1,pending:1,skipped:12,note:'Dữ liệu mẫu'}]
+};
+
+/* ---------- trạng thái ---------- */
+const S={products:[],docs:[],posters:[],logs:[],texts:{},textsLoaded:false,config:{folders:{BHSK:'',BHNT:''},interval:30,tier:'default',autoExtract:true,lastSync:0},
+ owner:false,canWrite:false,db:null,loaded:false,demo:false,forceDemo:null,chat:[],cmp:[],flt:{line:'all'},syncing:false,syncLog:[],queue:[],pSel:''};
+const D=()=>S.demo?DEMO:S;
+const prod=id=>D().products.find(p=>p.id===id);
+const docById=id=>D().docs.find(d=>d.id===id);
+const liveDocs=()=>D().docs.filter(d=>!d.superseded);
+const insurers=()=>[...new Set([...INSURERS,...D().products.map(p=>p.insurer),...D().docs.map(d=>d.insurer)].filter(Boolean))];
+
+/* ---------- toast & modal ---------- */
+function toast(t,bad){const e=document.createElement('div');e.className='toast'+(bad?' bad':'');e.textContent=t;$('#toasts').append(e);setTimeout(()=>e.remove(),bad?8000:4500)}
+function modal(html){$('#mbox').innerHTML=html+'<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="ghost" data-close>Đóng</button></div>';$('#modal').classList.add('open')}
+function closeModal(){$('#modal').classList.remove('open')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function confirmBox(msg){return new Promise(r=>{modal(`<h3>Xác nhận</h3><p>${esc(msg)}</p><button class="pri" id="cfYes">Đồng ý</button>`);$('#cfYes').onclick=()=>{closeModal();r(true)};})}
+
+/* ---------- hiển thị trường ---------- */
+function fval(k,f){if(!f||f.v===undefined||f.v===null||f.v==='')return '—';const v=f.v;
+ if(k==='inpatient')return v>=1000?(v/1000).toLocaleString('vi-VN')+' tỷ':v.toLocaleString('vi-VN')+' triệu';
+ if(k==='waiting')return v+' ngày';if(k==='copay')return +v===0?'Không':v+'%';
+ if(k==='minAgeDays')return v>=365?Math.round(v/365)+' tuổi':v+' ngày tuổi';if(k==='maxAge')return v+' tuổi';
+ return v===true||v==='true'?'Có':'Không'}
+function citeDoc(docId,q){const d=docById(docId);if(!d)return '';return `<a class="cite" href="#" data-doc="${esc(docId)}" title="${esc(d.title+(q?' — “'+q+'”':''))}">i</a>`}
+function statusBadge(s){return s==='verify'?'<span class="badge y">Chờ xác minh</span>':s==='error'?'<span class="badge r">Lỗi</span>':s==='pending'?'<span class="badge n">Đang xử lý</span>':'<span class="badge">Đã xác minh</span>'}
+
+/* ---------- khung chung ---------- */
+function drawNav(){const h=(location.hash.slice(1)||'dashboard').split('-')[0];
+ $('#navlinks').innerHTML=NAV.map(([k,t])=>`<a href="#${k}" class="${h===k||(h==='product'&&k==='search')?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[k]}"/></svg>${t}</a>`).join('')}
+function drawWho(){$('#who').innerHTML=S.owner?'<b>Chủ sở hữu</b>Toàn quyền: cập nhật, đồng bộ, duyệt dữ liệu.':'<b>Chế độ tra cứu</b>Xem, tìm kiếm, hỏi AI. Chỉ chủ sở hữu được chỉnh sửa.';document.body.classList.toggle('owner',S.owner)}
+function drawDemo(){$('#demoBar').innerHTML=S.demo?`<div class="wrap" style="padding-bottom:0"><div class="banner"><b>Đang hiển thị DỮ LIỆU MẪU</b><span>Tên hãng và sản phẩm là hư cấu để chị xem giao diện. Khi đồng bộ Google Drive hoặc tải tài liệu lên, dữ liệu thật sẽ thay thế.</span>${S.products.length||S.docs.length?'<button class="sm ghost" id="demoOff">Xem dữ liệu thật</button>':''}</div></div>`:'';
+ const b=$('#demoOff');if(b)b.onclick=()=>{S.forceDemo=false;refresh()}}
+function page(html){$('#main').innerHTML=html;window.scrollTo(0,0)}
+function bindCommon(){$$('[data-doc]').forEach(a=>a.onclick=e=>{e.preventDefault();openDoc(a.dataset.doc)});$$('[data-poster]').forEach(a=>a.onclick=e=>{e.preventDefault();openPoster(a.dataset.poster)})}
+
+/* ---------- DASHBOARD ---------- */
+function kpiData(){const d=D(),docs=liveDocs();return{prods:d.products.length,docs:docs.length,posters:d.posters.length,ins:new Set(d.products.map(p=>p.insurer)).size,verify:docs.filter(x=>x.status==='verify').length+d.products.filter(p=>p.status==='verify').length,err:docs.filter(x=>x.status==='error').length,last:d.logs[0]?.at}}
+function vDash(){const k=kpiData(),d=D();
+ const recent=[...liveDocs().map(x=>({t:x.at,h:`<a href="#" data-doc="${esc(x.id)}">${esc(x.title)}</a>`,s:`${esc(x.insurer||'')} · ${esc(x.docType||'')}${x.version>1?' · bản '+x.version:''}`})),...d.posters.map(p=>({t:p.at,h:`<a href="#" data-poster="${esc(p.id)}">${esc(p.title)}</a>`,s:'Poster · '+esc(p.insurer||'')}))].sort((a,b)=>b.t-a.t).slice(0,7);
+ page(`<section class="hero"><div class="in">
+  <h1>AI Insurance Knowledge Hub</h1>
+  <p>Trung tâm tri thức bảo hiểm của Team Siêu thị Bảo hiểm – Phương Linh Insurance. Tra cứu quyền lợi, điều khoản, biểu phí và hỏi đáp nghiệp vụ, mọi câu trả lời đều dẫn về file gốc.</p>
+  <form class="bigsearch" id="hs"><input id="hq" placeholder="Tìm kiếm hãng bảo hiểm, tên sản phẩm, quyền lợi, điều khoản hoặc thông tin nghiệp vụ..." aria-label="Tìm kiếm"><button class="pri">Tìm kiếm</button></form>
+  <div class="kpis">
+   <div class="kpi"><b>${k.prods}</b><span>Sản phẩm</span></div><div class="kpi"><b>${k.ins}</b><span>Hãng bảo hiểm</span></div>
+   <div class="kpi"><b>${k.docs}</b><span>Tài liệu hiện hành</span></div><div class="kpi"><b>${k.posters}</b><span>Poster</span></div>
+   <div class="kpi"><b>${k.verify}</b><span>Chờ xác minh</span></div><div class="kpi"><b style="font-size:17px;padding:7px 0">${k.last?fdate(k.last):'Chưa đồng bộ'}</b><span>Đồng bộ gần nhất</span></div>
+  </div></div></section>
+ <div class="wrap"><div class="two">
+  <div id="chatHost"></div>
+  <div class="grid" style="align-content:start">
+   <div class="card"><div class="row between"><h3>Nguồn dữ liệu</h3><a href="#sync" class="small">Data Sync Center</a></div>${srcStatus(true)}</div>
+   <div class="card"><h3>Cập nhật gần đây</h3>${recent.length?recent.map(r=>`<div class="fact"><div>${r.h}</div><div class="src">${r.s} · ${fdate(r.t)}</div></div>`).join(''):'<p class="muted">Chưa có tài liệu.</p>'}</div>
+   <div class="card"><h3>Theo nghiệp vụ</h3>${lineBars()}</div>
+  </div></div></div>`);
+ $('#hs').onsubmit=e=>{e.preventDefault();S.flt.q=$('#hq').value;location.hash='search'};
+ chatInto($('#chatHost'));bindCommon()}
+function lineBars(){const d=D(),c={BHSK:d.products.filter(p=>p.line==='BHSK').length,BHNT:d.products.filter(p=>p.line==='BHNT').length},m=Math.max(1,c.BHSK,c.BHNT);
+ return `<div class="bars">${[['BHSK','BHSK rời'],['BHNT','BHNT']].map(([k,t])=>`<div class="r"><span>${t}</span><div class="bw"><div class="bar" style="width:${c[k]/m*100}%;${k==='BHNT'?'background:var(--y2)':''}"></div></div><b>${c[k]} SP</b></div>`).join('')}</div>`}
+function srcStatus(compact){const f=S.config.folders||{},last=D().logs[0];
+ const rows=[['bad','Claude Project “BHSK rời”','Không kết nối được: Claude chưa có API cho ứng dụng ngoài đọc file trong Projects.'],['bad','Claude Project “BHNT”','Không kết nối được: cùng lý do trên.'],
+ [f.BHSK||S.demo?'ok':'wait','Google Drive – thư mục BHSK rời',f.BHSK?folderIds(f.BHSK).length+' thư mục đã cấu hình'+(last?' · quét lúc '+fdate(last.at):''):S.demo?'Mẫu':'Chưa chọn thư mục'],
+ [f.BHNT||S.demo?'ok':'wait','Google Drive – thư mục BHNT',f.BHNT?folderIds(f.BHNT).length+' thư mục đã cấu hình'+(last?' · quét lúc '+fdate(last.at):''):S.demo?'Mẫu':'Chưa chọn thư mục']];
+ return rows.map(([c,t,s])=>`<div class="status" style="margin-top:12px"><span class="dot ${c}"></span><div><b style="font-size:14.5px">${t}</b><div class="small muted">${s}</div></div></div>`).join('')}
+
+/* ---------- CHAT / RAG ---------- */
+function chatInto(host){host.innerHTML=`<div class="chat"><header><div class="logo" style="width:36px;height:36px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS.assistant}"/></svg></div><div><h2>AI INSURANCE ASSISTANT – TRỢ LÝ NGHIỆP VỤ BẢO HIỂM</h2><div class="small muted">Chỉ trả lời từ tài liệu trong hệ thống, có trích dẫn nguồn</div></div></header>
+ <div class="msgs" id="msgs"></div><div class="sugs" id="sugs">${S.chat.length?'':SUGS.map(s=>`<button type="button">${esc(s)}</button>`).join('')}</div>
+ <form class="compose" id="cf"><textarea id="cq" rows="1" placeholder="Hỏi tự nhiên, ví dụ: sản phẩm nào nhận trẻ 15 ngày tuổi, có thai sản?"></textarea><button class="pri" id="cs">Gửi</button></form></div>`;
+ drawMsgs();$$('#sugs button').forEach(b=>b.onclick=()=>ask(b.textContent));
+ $('#cf').onsubmit=e=>{e.preventDefault();const q=$('#cq').value.trim();if(q){$('#cq').value='';ask(q)}};
+ $('#cq').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#cf').requestSubmit()}}}
+function md(t,src){const lines=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[(\d+(?:\s*[,;]\s*\d+)*)\]/g,(m,g)=>g.split(/[,;]/).map(n=>{const s=src?.[+n-1];if(!s)return '';return s.docId?`<a class="cite" href="#" data-doc="${esc(s.docId)}" title="${esc(s.label)}">${+n}</a>`:`<a class="cite" href="#product-${esc(s.productId)}" title="${esc(s.label)}">${+n}</a>`}).join('')).split('\n');
+ let h='',ul=false;for(const l of lines){const m=l.match(/^\s*(?:[-•*]|\d+\.)\s+(.*)/);if(m){if(!ul){h+='<ul>';ul=true}h+='<li>'+m[1]+'</li>'}else{if(ul){h+='</ul>';ul=false}if(l.trim())h+='<p>'+l.replace(/^#+\s*/,'')+'</p>'}}return h+(ul?'</ul>':'')}
+function drawMsgs(){const box=$('#msgs');if(!box)return;
+ box.innerHTML=S.chat.length?S.chat.map(m=>m.role==='u'?`<div class="msg u">${esc(m.text)}</div>`:`<div class="msg a">${md(m.text,m.src)}${m.used?.length?`<div class="srcs"><b>Nguồn:</b> ${m.used.map(i=>`[${i}] ${esc(m.src[i-1].label)}`).join(' · ')}</div>`:''}</div>`).join(''):`<div class="msg a"><p>Chào anh chị, em là trợ lý nghiệp vụ của Phương Linh Insurance. Anh chị cứ hỏi tự nhiên, không cần biết tên file. Em chỉ trả lời từ tài liệu đã có trong hệ thống và luôn ghi nguồn.</p></div>`;
+ box.scrollTop=box.scrollHeight;bindCommon()}
+const STOP=new Set(['nao','co','la','cua','cho','va','cac','nhung','khong','duoc','gi','the','bao','hiem','san','pham','hang','tu','den','voi','trong','khi','thi','mot','nhu','ve','o','de','bi','da']);
+async function loadTexts(){if(S.demo||S.textsLoaded||!S.db)return;try{const sn=await S.db.collection('texts').get();sn.docs.forEach(d=>S.texts[d.id]=d.data().text||'');S.textsLoaded=true}catch(e){}}
+function corpus(){const d=D(),out=[];
+ for(const p of d.products){const lines=FIELDS.filter(([k])=>p.fields?.[k]?.v!==undefined).map(([k,t])=>`${t}: ${fval(k,p.fields[k])}`);
+  (p.facts||[]).forEach(f=>lines.push(`${(TABS.find(t=>t[0]===f.tab)||['',''])[1]}: ${f.text}`));
+  out.push({kind:'p',productId:p.id,label:`${p.insurer} – ${p.name} (hồ sơ sản phẩm, ${p.line})`,text:lines.join('; ')})}
+ for(const doc of liveDocs()){const t=(d.texts||{})[doc.id]||'';const p=prod(doc.productId);
+  for(let i=0;i<t.length;i+=900){const c=t.slice(i,i+1100);out.push({kind:'d',docId:doc.id,productId:doc.productId,label:`${doc.insurer||'?'} – ${p?.name||'chưa gán sản phẩm'} – ${doc.title}`,text:c})}}
+ return out}
+function retrieve(q,k=10){const terms=norm(q).split(/[^a-z0-9]+/).filter(t=>t.length>1&&!STOP.has(t));const all=corpus();
+ const sc=c=>{const n=norm(c.text+' '+c.label);let s=0;for(const t of terms){const m=n.split(t).length-1;s+=Math.min(m,4)}for(let i=0;i<terms.length-1;i++)if(n.includes(terms[i]+' '+terms[i+1]))s+=3;return s};
+ const prods=all.filter(c=>c.kind==='p').slice(0,40);const docs=all.filter(c=>c.kind==='d').map(c=>({c,s:sc(c)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,k).map(x=>x.c);
+ return [...prods,...docs]}
+async function ask(q){S.chat.push({role:'u',text:q});const msg={role:'a',text:'Đang tra trong dữ liệu…',src:[]};S.chat.push(msg);
+ if($('#sugs'))$('#sugs').innerHTML='';drawMsgs();
+ const sample=await use('sample');
+ if(!sample){msg.text='Trợ lý AI chưa chạy được ở chế độ xem này (cần mở ứng dụng trên claude.ai và đăng nhập). Anh chị vẫn dùng được mục Tra cứu sản phẩm.';drawMsgs();return}
+ await loadTexts();const src=retrieve(q,10);msg.src=src;
+ if(!src.length){msg.text='Hệ thống chưa có tài liệu nào để trả lời. Chủ sở hữu cần đồng bộ Google Drive hoặc tải tài liệu lên trước.';drawMsgs();return}
+ const hist=S.chat.slice(0,-2).slice(-4).map(m=>(m.role==='u'?'Người hỏi: ':'Trợ lý: ')+m.text.slice(0,600)).join('\n');
+ const prompt=`Bạn là AI Insurance Assistant của Team Siêu thị Bảo hiểm – Phương Linh Insurance, hỗ trợ tư vấn viên.
+QUY TẮC BẮT BUỘC:
+- Chỉ dùng thông tin trong phần NGUỒN bên dưới. Không dùng kiến thức bên ngoài, không đoán.
+- Sau mỗi ý ghi số nguồn trong ngoặc vuông, ví dụ [2] hoặc [1,3].
+- Không lấy thông tin của sản phẩm này gán cho sản phẩm khác.
+- Nếu NGUỒN không đủ để trả lời, nói rõ "Chưa có trong dữ liệu hệ thống" và gợi ý loại tài liệu cần bổ sung.
+- Với câu hỏi về khả năng nhận bảo hiểm của khách cụ thể, chỉ nêu quy định trong nguồn và nhắc kiểm tra với thẩm định của hãng.
+- Tiếng Việt, ngắn gọn, gạch đầu dòng, thuật ngữ bảo hiểm dễ hiểu. Liệt kê theo từng sản phẩm (Hãng – Sản phẩm).
+${hist?'\nHỘI THOẠI TRƯỚC:\n'+hist+'\n':''}
+NGUỒN:
+${src.map((s,i)=>`[${i+1}] ${s.label}\n${s.text}`).join('\n\n')}
+
+CÂU HỎI: ${q}`;
+ try{const r=await sample(prompt,{modelTier:S.config.tier||'default',cache:false,onText:({text})=>{msg.text=text;drawMsgs()}});msg.text=r.text}
+ catch(e){msg.text=e.code==='not_granted'?'Trợ lý AI chưa được cấp quyền trong trình duyệt này.':e.code==='rate_limited'?'Đang vượt giới hạn sử dụng AI, anh chị thử lại sau ít phút.':'Không nhận được câu trả lời: '+(e.message||e)}
+ msg.used=[...new Set([...msg.text.matchAll(/\[(\d+(?:\s*[,;]\s*\d+)*)\]/g)].flatMap(m=>m[1].split(/[,;]/).map(Number)))].filter(n=>src[n-1]).sort((a,b)=>a-b);drawMsgs()}
+function vAsk(){page(`<div class="wrap"><div class="row between" style="margin-bottom:14px"><h1>AI Insurance Assistant</h1>${S.chat.length?'<button class="ghost sm" id="clr">Cuộc hỏi mới</button>':''}</div><div id="chatHost"></div><p class="small muted">Mỗi câu trả lời dùng lượt AI trong tài khoản Claude của người hỏi. Trợ lý tìm các đoạn tài liệu liên quan nhất rồi trả lời kèm số nguồn; bấm vào số để mở file gốc.</p></div>`);
+ chatInto($('#chatHost'));const c=$('#clr');if(c)c.onclick=()=>{S.chat=[];vAsk()}}
+
+/* ---------- TRA CỨU ---------- */
+function vSearch(){const f=S.flt;
+ page(`<div class="wrap grid">
+ <h1>Tra cứu sản phẩm</h1>
+ <form class="bigsearch" id="sf" style="margin:0;border:1px solid var(--line);box-shadow:none"><input id="sq" value="${esc(f.q||'')}" placeholder="Tìm kiếm hãng bảo hiểm, tên sản phẩm, quyền lợi, điều khoản hoặc thông tin nghiệp vụ..."><button class="pri">Tìm</button></form>
+ <div class="card grid">
+  <div class="row between"><div class="seg" id="lineSeg">${[['all','Tất cả'],['BHSK','BHSK rời'],['BHNT','BHNT']].map(([k,t])=>`<button type="button" data-l="${k}" class="${f.line===k?'on':''}">${t}</button>`).join('')}</div><button class="ghost sm" id="rst" type="button">Xóa bộ lọc</button></div>
+  <div class="filters">
+   <label class="f">Hãng bảo hiểm<select id="fi"><option value="">Tất cả hãng</option>${insurers().map(i=>`<option ${f.ins===i?'selected':''}>${esc(i)}</option>`).join('')}</select></label>
+   <label class="f">Loại thông tin<select id="ft"><option value="">Tất cả loại</option>${INFO.map((x,i)=>`<option value="${i}" ${f.info==i?'selected':''}>${x[0]}</option>`).join('')}</select></label>
+   <label class="f">Nội trú tối thiểu (triệu/năm)<input id="fin" type="number" min="0" inputmode="numeric" value="${esc(f.inp||'')}" placeholder="VD 500"></label>
+   <label class="f">Chờ bệnh thông thường tối đa (ngày)<input id="fw" type="number" min="0" inputmode="numeric" value="${esc(f.wait||'')}" placeholder="VD 30"></label>
+   <label class="f">Nhận trẻ từ (ngày tuổi, tối đa)<input id="fa" type="number" min="0" inputmode="numeric" value="${esc(f.age||'')}" placeholder="VD 15"></label>
+  </div>
+  <div class="row"><label class="ck"><input type="checkbox" id="fc" ${f.nocopay?'checked':''}>Không đồng chi trả</label><label class="ck"><input type="checkbox" id="fm" ${f.mat?'checked':''}>Có thai sản</label><label class="ck"><input type="checkbox" id="fo" ${f.out?'checked':''}>Có ngoại trú</label><label class="ck"><input type="checkbox" id="fd" ${f.den?'checked':''}>Có nha khoa</label></div>
+ </div>
+ <div id="res"></div></div>`);
+ const read=()=>{Object.assign(f,{q:$('#sq').value,ins:$('#fi').value,info:$('#ft').value,inp:$('#fin').value,wait:$('#fw').value,age:$('#fa').value,nocopay:$('#fc').checked,mat:$('#fm').checked,out:$('#fo').checked,den:$('#fd').checked});results()};
+ $('#sf').onsubmit=e=>{e.preventDefault();read()};$$('#sf input, .filters input, .filters select, .card input[type=checkbox]').forEach(i=>i.addEventListener('change',read));
+ $('#sq').addEventListener('input',()=>{clearTimeout(S._t);S._t=setTimeout(read,250)});
+ $$('#lineSeg button').forEach(b=>b.onclick=()=>{f.line=b.dataset.l;$$('#lineSeg button').forEach(x=>x.classList.toggle('on',x===b));read()});
+ $('#rst').onclick=()=>{S.flt={line:'all'};vSearch()};
+ loadTexts().then(results);results()}
+function hl(text,terms){let h=esc(text);for(const t of terms){if(t.length<2)continue;const re=new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');h=h.replace(re,'<mark>$1</mark>')}return h}
+function snippetOf(text,nq){const n=norm(text);let i=-1;for(const t of nq){i=n.indexOf(t);if(i>=0)break}if(i<0)return '';const s=Math.max(0,i-120);return (s?'…':'')+text.slice(s,s+320)+'…'}
+function results(){const f=S.flt,d=D(),q=(f.q||'').trim(),nq=norm(q).split(/\s+/).filter(t=>t.length>1),info=f.info!==''&&f.info!==undefined?INFO[+f.info]:null;
+ let missing=0;
+ const crit=[f.inp&&['inpatient',v=>+v>=+f.inp],f.wait&&['waiting',v=>+v<=+f.wait],f.age&&['minAgeDays',v=>+v<=+f.age],f.nocopay&&['copay',v=>+v===0],f.mat&&['maternity',v=>v===true],f.out&&['outpatient',v=>v===true],f.den&&['dental',v=>v===true]].filter(Boolean);
+ const ps=d.products.filter(p=>{if(f.line!=='all'&&p.line!==f.line)return false;if(f.ins&&p.insurer!==f.ins)return false;
+  for(const[k,fn]of crit){const v=p.fields?.[k]?.v;if(v===undefined||v===null||v===''){missing++;return false}if(!fn(v))return false}
+  if(nq.length){const hay=norm([p.insurer,p.name,p.code,p.aliases,...(p.facts||[]).map(x=>x.text)].join(' '));if(!nq.every(t=>hay.includes(t)))return false}
+  if(info&&!(p.facts||[]).some(x=>x.tab===info[1]||norm(x.text).includes(info[2])))return false;return true});
+ const docHits=[];if(nq.length||info){for(const doc of liveDocs()){if(f.line!=='all'&&doc.line!==f.line)continue;if(f.ins&&doc.insurer!==f.ins)continue;const t=(d.texts||{})[doc.id]||'';const hay=norm(t+' '+doc.title+' '+doc.fileName);
+  const need=[...nq,...(info?[info[2]]:[])];if(need.every(x=>hay.includes(x))){docHits.push({doc,sn:snippetOf(t,info?[info[2],...nq]:nq)})}}}
+ const posts=d.posters.filter(p=>(f.line==='all'||p.line===f.line)&&(!f.ins||p.insurer===f.ins)&&(!nq.length||nq.every(t=>norm([p.title,p.insurer,p.kind,p.ocr,prod(p.productId)?.name].join(' ')).includes(t)))&&(!crit.length||ps.some(x=>x.id===p.productId)));
+ const terms=q.split(/\s+/);
+ $('#res').innerHTML=`<div class="row between" style="margin:4px 0 12px"><h2>${ps.length} sản phẩm phù hợp</h2>${crit.length&&missing?`<span class="badge y">${missing} sản phẩm chưa có dữ liệu cho tiêu chí đã chọn nên không hiển thị</span>`:''}</div>
+ ${ps.length?`<div class="pcards">${ps.map(pcard).join('')}</div>`:'<div class="card empty"><b>Chưa thấy sản phẩm phù hợp</b>Thử bớt tiêu chí hoặc hỏi AI Insurance Assistant.</div>'}
+ ${docHits.length?`<h2 style="margin:26px 0 12px">Trích đoạn trong tài liệu (${docHits.length})</h2><div class="grid">${docHits.slice(0,30).map(h=>`<div class="card" style="padding:14px 16px"><div class="row between"><a href="#" data-doc="${esc(h.doc.id)}"><b>${esc(h.doc.title)}</b></a><span class="small muted">${esc(h.doc.insurer||'')} · ${esc(h.doc.docType||'')}</span></div>${h.sn?`<div class="snip" style="margin-top:8px">${hl(h.sn,terms.concat(info?[info[0]]:[]))}</div>`:''}<div class="src">Nguồn: ${esc(h.doc.fileName||h.doc.title)}${h.doc.version>1?' · bản '+h.doc.version:''}</div></div>`).join('')}</div>`:''}
+ ${posts.length?`<h2 style="margin:26px 0 12px">Poster liên quan (${posts.length})</h2><div class="pgrid">${posts.map(ptile).join('')}</div>`:''}`;
+ bindCommon()}
+function pcard(p){const keys=p.line==='BHSK'?['inpatient','waiting','copay','minAgeDays']:['minAgeDays','maxAge'];
+ return `<a class="pc" href="#product-${esc(p.id)}"><div class="row between"><span class="ins">${esc(p.insurer)}</span><span class="row" style="gap:6px"><span class="badge ${p.line==='BHNT'?'y':''}">${p.line}</span>${p.status==='verify'?'<span class="badge y">Chờ xác minh</span>':''}</span></div><h3>${esc(p.name)}</h3>
+ <div class="facts">${keys.map(k=>`<div><span>${FIELDS.find(x=>x[0]===k)[1]}</span><b>${esc(fval(k,p.fields?.[k]))}</b></div>`).join('')}</div>
+ <div class="small muted">${(p.facts||[]).find(x=>x.tab==='overview')?.text?esc(p.facts.find(x=>x.tab==='overview').text):''}</div></a>`}
+function ptile(p){const u=p.assetId?'/_blob/'+p.assetId:safeUrl(p.url);return `<button class="pt" data-poster="${esc(p.id)}"><img alt="${esc(p.title)}" src="${esc(u)}" loading="lazy"><div><b>${esc(p.title)}</b><span class="muted">${esc(p.insurer||'')} · ${esc(p.kind||'')}${p.version>1?' · v'+p.version:''}</span></div></button>`}
+
+/* ---------- HỒ SƠ SẢN PHẨM ---------- */
+function vProduct(id,tab='overview'){const p=prod(id);if(!p){page('<div class="wrap"><div class="card empty"><b>Không tìm thấy sản phẩm</b><a href="#search">Về tra cứu</a></div></div>');return}
+ const docs=D().docs.filter(x=>x.productId===id),posts=D().posters.filter(x=>x.productId===id);
+ page(`<div class="wrap grid">
+ <div class="row small"><a href="#search">Tra cứu</a><span class="muted">/ ${esc(p.insurer)} / ${esc(p.name)}</span></div>
+ <div class="card" style="background:var(--g);color:#fff;border:0">
+  <div class="row between"><div><div style="opacity:.85;font-weight:600">${esc(p.insurer)} · ${p.line==='BHSK'?'BHSK rời':'BHNT'}</div><h1 style="color:#fff;margin-top:4px">${esc(p.name)}</h1><div style="opacity:.85;margin-top:6px">${p.code?'Mã: '+esc(p.code):''}${p.aliases?' · Tên khác: '+esc(p.aliases):''}</div></div>
+  <div class="row">${statusBadge(p.status)}<button class="own sm" id="pEdit" style="background:#fff;color:var(--g)">Sửa hồ sơ</button>${p.status==='verify'?'<button class="own sm" id="pOk" style="background:var(--y2);color:#13211A">Duyệt hồ sơ</button>':''}</div></div>
+  <div class="kpis" style="margin-top:16px">${FIELDS.filter(([k])=>p.fields?.[k]?.v!==undefined).map(([k,t])=>`<div class="kpi" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff"><b style="font-size:22px">${esc(fval(k,p.fields[k]))}</b><span style="color:rgba(255,255,255,.85)">${t} ${citeDoc(p.fields[k].doc,p.fields[k].q)}</span></div>`).join('')||'<span style="opacity:.85">Chưa có chỉ số cấu trúc. Chủ sở hữu chạy “AI trích xuất” trên tài liệu gốc.</span>'}</div>
+ </div>
+ <div class="tabs" id="ptabs">${TABS.map(([k,t])=>{const n=k==='docs'?docs.length:k==='posters'?posts.length:k==='history'?'':(p.facts||[]).filter(f=>f.tab===k).length;return `<button data-t="${k}" class="${k===tab?'on':''}">${t}${n?` (${n})`:''}</button>`}).join('')}</div>
+ <div class="card" id="ptab"></div></div>`);
+ const draw=t=>{$$('#ptabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));let h='';
+  if(t==='docs')h=docs.length?docTable(docs.sort((a,b)=>b.at-a.at)):'<div class="empty">Chưa có tài liệu gắn với sản phẩm này.</div>';
+  else if(t==='posters')h=posts.length?`<div class="pgrid">${posts.map(ptile).join('')}</div>`:'<div class="empty">Chưa có poster.</div>';
+  else if(t==='history'){const ev=[...docs.map(x=>({t:x.at,s:`${x.superseded?'Bản cũ':'Bản hiện hành'} v${x.version||1}: ${x.title}`,id:x.id})),...(p.history||[]).map(x=>({t:x.at,s:x.text}))].sort((a,b)=>b.t-a.t);
+   h=ev.map(e=>`<div class="fact"><div>${e.id?`<a href="#" data-doc="${esc(e.id)}">${esc(e.s)}</a>`:esc(e.s)}</div><div class="src">${fdate(e.t)}</div></div>`).join('')||'<div class="empty">Chưa có lịch sử.</div>'}
+  else{const fs=(p.facts||[]).map((f,i)=>({...f,i})).filter(f=>f.tab===t);
+   h=fs.length?fs.map(f=>{const d=docById(f.doc);return `<div class="fact"><div>${esc(f.text)}</div><div class="src">Nguồn: ${d?`<a href="#" data-doc="${esc(d.id)}">${esc(d.title)}</a>${d.superseded?' <span class="badge n">bản cũ</span>':''}`:'(không rõ)'}${f.q?` · <q>${esc(f.q)}</q>`:''}${f.unverified?' <span class="badge y">trích dẫn chưa khớp văn bản</span>':''}<button class="own sm ghost" data-delf="${f.i}" style="margin-left:8px">Xóa ý này</button></div></div>`}).join(''):`<div class="empty"><b>Chưa có thông tin “${esc(TABS.find(x=>x[0]===t)[1])}”</b>Hệ thống không tự điền từ sản phẩm khác. Bổ sung tài liệu gốc rồi chạy AI trích xuất.</div>`}
+  $('#ptab').innerHTML=h;bindCommon();bindDocTable();
+  $$('[data-delf]').forEach(b=>b.onclick=async()=>{if(!guard())return;const facts=[...p.facts];facts.splice(+b.dataset.delf,1);await save('products/'+p.id,{facts,updatedAt:Date.now()},true);toast('Đã xóa ý')})};
+ $$('#ptabs button').forEach(b=>b.onclick=()=>draw(b.dataset.t));draw(tab);
+ const e=$('#pEdit');if(e)e.onclick=()=>editProduct(p);const o=$('#pOk');if(o)o.onclick=async()=>{if(!guard())return;await save('products/'+p.id,{status:'ok',history:[...(p.history||[]),{at:Date.now(),text:'Chủ sở hữu duyệt hồ sơ'}]},true);toast('Đã duyệt hồ sơ')}}
+function editProduct(p){p=p||{fields:{},facts:[],line:'BHSK'};
+ modal(`<h2>${p.id?'Sửa hồ sơ sản phẩm':'Thêm sản phẩm'}</h2><div class="filters" style="margin-top:14px">
+ <label class="f">Nghiệp vụ<select id="eL"><option value="BHSK" ${p.line==='BHSK'?'selected':''}>BHSK rời</option><option value="BHNT" ${p.line==='BHNT'?'selected':''}>BHNT</option></select></label>
+ <label class="f">Hãng<input id="eI" list="insL" value="${esc(p.insurer||'')}"></label><label class="f">Tên sản phẩm<input id="eN" value="${esc(p.name||'')}"></label>
+ <label class="f">Mã sản phẩm<input id="eC" value="${esc(p.code||'')}"></label><label class="f">Tên gọi khác<input id="eA" value="${esc(p.aliases||'')}"></label></div>
+ <datalist id="insL">${insurers().map(i=>`<option value="${esc(i)}">`).join('')}</datalist>
+ <h3 style="margin-top:18px">Chỉ số dùng cho bộ lọc</h3><p class="small muted">Chỉ nhập khi có trong tài liệu gốc. Để trống nếu chưa rõ.</p>
+ <div class="filters">${[['inpatient','Nội trú tối đa (triệu)'],['waiting','Chờ bệnh thông thường (ngày)'],['copay','Đồng chi trả (%; 0 = không)'],['minAgeDays','Tuổi tham gia từ (ngày tuổi)'],['maxAge','Tuổi tham gia đến (tuổi)']].map(([k,t])=>`<label class="f">${t}<input type="number" id="e_${k}" value="${esc(p.fields?.[k]?.v??'')}"></label>`).join('')}
+ ${['maternity','outpatient','dental'].map(k=>`<label class="f">${FIELDS.find(x=>x[0]===k)[1]}<select id="e_${k}"><option value="">Chưa rõ</option><option value="1" ${p.fields?.[k]?.v===true?'selected':''}>Có</option><option value="0" ${p.fields?.[k]?.v===false?'selected':''}>Không</option></select></label>`).join('')}</div>
+ <label class="f" style="margin-top:10px">Tài liệu nguồn cho các chỉ số<select id="eD"><option value="">— chọn —</option>${liveDocs().map(d=>`<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('')}</select></label>
+ <button class="pri" id="eSave" style="margin-top:14px">Lưu</button>`);
+ $('#eSave').onclick=async()=>{if(!guard())return;const id=p.id||uid(),src=$('#eD').value,fields={...(p.fields||{})};
+  for(const k of ['inpatient','waiting','copay','minAgeDays','maxAge']){const v=$('#e_'+k).value;if(v==='')delete fields[k];else if(fields[k]?.v!=+v)fields[k]={v:+v,doc:src||fields[k]?.doc||'',q:'Nhập tay bởi chủ sở hữu'}}
+  for(const k of ['maternity','outpatient','dental']){const v=$('#e_'+k).value;if(v==='')delete fields[k];else if(fields[k]?.v!==(v==='1'))fields[k]={v:v==='1',doc:src||fields[k]?.doc||'',q:'Nhập tay bởi chủ sở hữu'}}
+  const name=$('#eN').value.trim();if(!name)return toast('Cần tên sản phẩm',1);
+  await save('products/'+id,{...p,id:undefined,line:$('#eL').value,insurer:$('#eI').value.trim(),name,code:$('#eC').value.trim(),aliases:$('#eA').value.trim(),fields,facts:p.facts||[],status:p.status||'ok',updatedAt:Date.now(),history:[...(p.history||[]),{at:Date.now(),text:p.id?'Sửa hồ sơ':'Tạo hồ sơ'}]});
+  closeModal();toast('Đã lưu hồ sơ');location.hash='product-'+id}}
+
+/* ---------- THƯ VIỆN TÀI LIỆU ---------- */
+function docTable(rows){return `<div class="scroll"><table class="stack"><thead><tr><th>Tài liệu</th><th>Hãng</th><th>Sản phẩm</th><th>Loại</th><th>Nguồn</th><th>Bản</th><th>Trạng thái</th><th>Cập nhật</th><th class="own"></th></tr></thead><tbody>${rows.map(d=>`<tr><td><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.title)}</b></a><div class="small muted">${esc(d.fileName||'')}</div></td><td>${esc(d.insurer||'—')}</td><td>${d.productId&&prod(d.productId)?`<a href="#product-${esc(d.productId)}">${esc(prod(d.productId).name)}</a>`:'<span class="muted">Chưa gán</span>'}</td><td>${esc(d.docType||'—')}</td><td>${{drive:'Google Drive',upload:'Tải lên',link:'Đường link'}[d.source]||esc(d.source||'')}</td><td>v${d.version||1}${d.superseded?' <span class="badge n">cũ</span>':''}</td><td>${statusBadge(d.status)}</td><td class="small">${fdate(d.at)}</td><td class="own"><button class="sm" data-ext="${esc(d.id)}">AI trích xuất</button></td></tr>`).join('')}</tbody></table></div>`}
+function bindDocTable(){$$('[data-ext]').forEach(b=>b.onclick=async()=>{if(!guard())return;b.disabled=true;b.textContent='Đang trích xuất…';try{await extractDoc(b.dataset.ext);toast('Đã trích xuất – hồ sơ ở trạng thái chờ xác minh')}catch(e){toast('Trích xuất lỗi: '+(e.message||e),1)}b.disabled=false;b.textContent='AI trích xuất'})}
+function vLib(){const f=S.lf||(S.lf={line:'all',ins:'',type:'',q:'',old:false});
+ page(`<div class="wrap grid"><div class="row between"><h1>Thư viện tài liệu</h1><span class="muted">${liveDocs().length} tài liệu hiện hành · ${D().docs.filter(d=>d.superseded).length} bản cũ lưu đối chiếu</span></div>
+ <div class="card own grid"><h3>Bổ sung tài liệu</h3>
+  <div class="drop" id="drop"><b>Kéo thả file vào đây</b><div class="small muted">PDF, Word, Excel, PowerPoint, ảnh scan, TXT. Hệ thống đọc nội dung, nhận diện hãng – sản phẩm – loại tài liệu.</div><div class="row" style="justify-content:center;margin-top:10px"><select id="upL" style="width:auto"><option value="">Tự nhận diện nghiệp vụ</option><option value="BHSK">BHSK rời</option><option value="BHNT">BHNT</option></select><button class="pri" id="pick">Chọn file</button></div></div>
+  <form class="row" id="lf"><input id="lnk" placeholder="Dán link Google Drive (file) hoặc link tài liệu khác" style="flex:1 1 280px"><button class="pri">Thêm link</button></form>
+  <div id="upLog" class="logbox" hidden></div></div>
+ <div class="card"><div class="filters"><label class="f">Tìm<input id="lq" value="${esc(f.q)}" placeholder="Tên file, tiêu đề"></label>
+  <label class="f">Nghiệp vụ<select id="ll"><option value="all">Tất cả</option><option ${f.line==='BHSK'?'selected':''} value="BHSK">BHSK rời</option><option ${f.line==='BHNT'?'selected':''} value="BHNT">BHNT</option></select></label>
+  <label class="f">Hãng<select id="li"><option value="">Tất cả</option>${[...new Set(D().docs.map(d=>d.insurer).filter(Boolean))].map(i=>`<option ${f.ins===i?'selected':''}>${esc(i)}</option>`).join('')}</select></label>
+  <label class="f">Loại tài liệu<select id="lt"><option value="">Tất cả</option>${DOCTYPES.map(t=>`<option ${f.type===t?'selected':''}>${t}</option>`).join('')}</select></label></div>
+  <label class="ck"><input type="checkbox" id="lo" ${f.old?'checked':''}>Hiện cả bản cũ</label><div id="lt2"></div></div></div>`);
+ const draw=()=>{const nq=norm(f.q);const rows=D().docs.filter(d=>(f.old||!d.superseded)&&(f.line==='all'||d.line===f.line)&&(!f.ins||d.insurer===f.ins)&&(!f.type||d.docType===f.type)&&(!nq||norm(d.title+' '+d.fileName).includes(nq))).sort((a,b)=>b.at-a.at);
+  $('#lt2').innerHTML=rows.length?docTable(rows):'<div class="empty"><b>Chưa có tài liệu</b>Chủ sở hữu đồng bộ Google Drive ở Data Sync Center hoặc tải file lên.</div>';bindCommon();bindDocTable()};
+ const rd=()=>{Object.assign(f,{q:$('#lq').value,line:$('#ll').value,ins:$('#li').value,type:$('#lt').value,old:$('#lo').checked});draw()};
+ ['lq','ll','li','lt','lo'].forEach(i=>$('#'+i).addEventListener(i==='lq'?'input':'change',rd));draw();
+ const dz=$('#drop');$('#pick').onclick=()=>$('#fileIn').click();
+ dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');ingestFiles([...e.dataTransfer.files])};
+ $('#lf').onsubmit=e=>{e.preventDefault();const u=$('#lnk').value.trim();if(u){$('#lnk').value='';addLink(u)}}}
+$('#fileIn').onchange=e=>{ingestFiles([...e.target.files]);e.target.value=''};
+function openDoc(id){const d=docById(id);if(!d)return;const t=(D().texts||{})[id];const vers=D().docs.filter(x=>x.groupKey&&x.groupKey===d.groupKey||x.fileName===d.fileName&&x.insurer===d.insurer).sort((a,b)=>(b.version||1)-(a.version||1));
+ const link=d.assetId?'/_blob/'+d.assetId:safeUrl(d.url);
+ modal(`<div class="row between"><h2>${esc(d.title)}</h2>${statusBadge(d.status)}</div>
+ <div class="mini" style="margin:14px 0"><div><span class="small muted">Tên file gốc</span><div>${esc(d.fileName||'—')}</div></div><div><span class="small muted">Hãng</span><div>${esc(d.insurer||'—')}</div></div><div><span class="small muted">Sản phẩm</span><div>${prod(d.productId)?esc(prod(d.productId).name):'Chưa gán'}</div></div><div><span class="small muted">Loại</span><div>${esc(d.docType||'—')}</div></div><div><span class="small muted">Nguồn</span><div>${{drive:'Google Drive',upload:'Tải lên trực tiếp',link:'Đường link'}[d.source]||''}</div></div><div><span class="small muted">Cập nhật</span><div>${fdate(d.at)}</div></div></div>
+ ${d.error?`<div class="banner" style="margin-bottom:10px">Lỗi: ${esc(d.error)}</div>`:''}
+ <div class="row">${link?`<a href="${esc(link)}" target="_blank" rel="noopener"><button class="pri sm">Mở file gốc</button></a>`:'<span class="small muted">File gốc định dạng này được giữ tại nguồn (Drive hoặc máy của chủ sở hữu); hệ thống lưu nội dung đã trích xuất.</span>'}<button class="sm own" id="dEdit">Sửa phân loại</button><button class="sm own" id="dExt">AI trích xuất hồ sơ</button></div>
+ ${vers.length>1?`<h3 style="margin-top:16px">Các phiên bản</h3>${vers.map(v=>`<div class="fact small"><a href="#" data-doc="${esc(v.id)}">v${v.version||1} · ${esc(v.fileName||v.title)}</a> · ${fdate(v.at)} ${v.superseded?'<span class="badge n">bản cũ</span>':'<span class="badge">hiện hành</span>'}</div>`).join('')}`:''}
+ <h3 style="margin-top:16px">Nội dung đã trích xuất</h3>${t===undefined&&!S.demo&&!S.textsLoaded?'<p class="muted">Đang tải nội dung…</p>':t?`<div class="pre">${esc(t.slice(0,12000))}${t.length>12000?'\n…(còn '+(t.length-12000).toLocaleString('vi-VN')+' ký tự)':''}</div>`:'<p class="muted">Chưa đọc được nội dung tài liệu này. Không có dữ liệu thay thế.</p>'}`);
+ bindCommon();if(t===undefined&&!S.demo&&!S.textsLoaded)loadTexts().then(()=>openDoc(id));
+ const de=$('#dEdit');if(de)de.onclick=()=>editDoc(d);const dx=$('#dExt');if(dx)dx.onclick=async()=>{if(!guard())return;dx.disabled=true;dx.textContent='Đang trích xuất…';try{await extractDoc(id);toast('Đã trích xuất');closeModal()}catch(e){toast('Lỗi: '+(e.message||e),1);dx.disabled=false}}}
+function editDoc(d){modal(`<h2>Phân loại tài liệu</h2><div class="filters" style="margin-top:14px"><label class="f">Tiêu đề<input id="dT" value="${esc(d.title)}"></label><label class="f">Nghiệp vụ<select id="dL"><option value="BHSK">BHSK rời</option><option value="BHNT" ${d.line==='BHNT'?'selected':''}>BHNT</option></select></label>
+ <label class="f">Hãng<input id="dI" list="insL2" value="${esc(d.insurer||'')}"></label><label class="f">Loại<select id="dY">${DOCTYPES.map(t=>`<option ${d.docType===t?'selected':''}>${t}</option>`).join('')}</select></label>
+ <label class="f">Sản phẩm<select id="dP"><option value="">Chưa gán</option>${D().products.map(p=>`<option value="${esc(p.id)}" ${d.productId===p.id?'selected':''}>${esc(p.insurer+' – '+p.name)}</option>`).join('')}</select></label>
+ <label class="f">Trạng thái<select id="dS">${[['ok','Đã xác minh'],['verify','Chờ xác minh'],['error','Lỗi']].map(([k,t])=>`<option value="${k}" ${d.status===k?'selected':''}>${t}</option>`).join('')}</select></label></div>
+ <datalist id="insL2">${insurers().map(i=>`<option value="${esc(i)}">`).join('')}</datalist><button class="pri" id="dSave" style="margin-top:14px">Lưu</button>`);
+ $('#dSave').onclick=async()=>{if(!guard())return;await save('docs/'+d.id,{title:$('#dT').value,line:$('#dL').value,insurer:$('#dI').value.trim(),docType:$('#dY').value,productId:$('#dP').value,status:$('#dS').value},true);closeModal();toast('Đã lưu')}}
+
+/* ---------- ghi dữ liệu ---------- */
+function guard(){if(S.demo&&!S.db){toast('Đây là bản xem trước, chưa có cơ sở dữ liệu',1);return false}if(!S.owner){toast('Chỉ chủ sở hữu được chỉnh sửa',1);return false}return true}
+async function save(path,obj,merge){const o=JSON.parse(JSON.stringify(obj));delete o.id;if(merge)await S.db.doc(path).update(o);else await S.db.doc(path).set(o)}
+
+/* ---------- trích xuất nội dung file ---------- */
+const libs={};function loadScript(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Không tải được thư viện'));document.head.append(s)}))}
+const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
+async function ocrImages(blobs,hint){const sample=await use('sample');if(!sample)throw new Error('AI chưa khả dụng để đọc ảnh');const lim=await sample.limits?.();if(lim&&!lim.images)throw new Error('Tài khoản chưa hỗ trợ AI đọc ảnh');
+ const r=await sample(`Chép lại NGUYÊN VĂN toàn bộ chữ trong ${blobs.length>1?'các ảnh':'ảnh'} (${hint||'tài liệu bảo hiểm'}), giữ số liệu, bảng biểu viết dạng dòng "cột: giá trị". Không thêm bình luận. Chữ không đọc được ghi [không rõ].`,{images:blobs,modelTier:'default'});return r.text}
+async function extractLocal(file){const n=file.name.toLowerCase(),buf=()=>file.arrayBuffer();
+ if(/\.(txt|csv|md|json)$/.test(n))return {text:await file.text(),keep:true};
+ if(file.type.startsWith('image/'))return {text:await ocrImages([file],'poster hoặc ảnh chụp tài liệu bảo hiểm'),keep:true,image:true};
+ if(n.endsWith('.pdf')){await loadScript(CDN+'pdf.js/3.11.174/pdf.min.js');await loadScript(CDN+'pdf.js/3.11.174/pdf.worker.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=CDN+'pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await L.getDocument({data:await buf(),disableWorker:true}).promise;let out='';for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();out+=`\n[Trang ${i}]\n`+tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')}
+  if(out.replace(/\[Trang \d+\]|\s/g,'').length<pdf.numPages*40){const imgs=[];for(let i=1;i<=Math.min(pdf.numPages,8);i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;imgs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
+   const t=await ocrImages(imgs,'bản scan tài liệu bảo hiểm');return {text:t+(pdf.numPages>8?`\n[Chỉ OCR 8/${pdf.numPages} trang đầu – cần kiểm tra phần còn lại]`:''),keep:true,scan:true,partial:pdf.numPages>8}}
+  return {text:out,keep:true}}
+ if(n.endsWith('.docx')){await loadScript(CDN+'mammoth/1.6.0/mammoth.browser.min.js');return {text:(await mammoth.extractRawText({arrayBuffer:await buf()})).value}}
+ if(/\.(xlsx|xls|ods)$/.test(n)){await loadScript(CDN+'xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await buf());return {text:wb.SheetNames.map(s=>`[Sheet ${s}]\n`+XLSX.utils.sheet_to_csv(wb.Sheets[s])).join('\n')}}
+ if(n.endsWith('.pptx')){await loadScript(CDN+'jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(await buf());const sl=Object.keys(z.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);let o='';for(const k of sl){const x=await z.file(k).async('string');o+=`\n[Slide ${k.match(/\d+/)[0]}]\n`+[...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join(' ')}return {text:o.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}}
+ throw new Error('Định dạng chưa hỗ trợ: '+file.name)}
+async function classify(name,text,line){const sample=await use('sample');const known=insurers();
+ const guess={insurer:known.find(i=>norm(name+' '+text.slice(0,3000)).includes(norm(i)))||'',productName:'',docType:'Khác',line:line||''};
+ if(!sample)return guess;
+ try{const v=await sample.json(`Phân loại tài liệu bảo hiểm Việt Nam. Trả về JSON đúng dạng {"insurer":"","productName":"","docType":"","line":"","title":""}.
+- insurer: tên hãng ngắn gọn (ưu tiên các tên: ${known.join(', ')}); rỗng nếu không thấy trong tài liệu.
+- productName: tên thương mại sản phẩm chính đúng như trong tài liệu; rỗng nếu không thấy.
+- docType: một trong ${DOCTYPES.join(' | ')}.
+- line: "BHSK" (bảo hiểm sức khỏe) hoặc "BHNT" (nhân thọ)${line?'; thư mục nguồn là '+line:''}.
+- title: tiêu đề ngắn tiếng Việt.
+Không đoán: chỉ dựa vào tên file và nội dung.
+Tên file: ${name}
+Nội dung đầu:
+${text.slice(0,4000)}`,{modelTier:'quick'});return {...guess,...Object.fromEntries(Object.entries(v||{}).filter(([k,x])=>typeof x==='string'&&x))}}catch(e){return guess}}
+function findOrCreateProduct(c){if(!c.productName)return null;const k=norm(c.insurer)+'|'+norm(c.productName);
+ const ex=S.products.find(p=>norm(p.insurer)+'|'+norm(p.name)===k||norm(p.insurer)===norm(c.insurer)&&norm(p.aliases||'').split(/[,;]/).map(s=>s.trim()).includes(norm(c.productName)));
+ if(ex)return ex.id;const id=uid();const p={line:c.line==='BHNT'?'BHNT':'BHSK',insurer:c.insurer||'Chưa rõ hãng',name:c.productName,code:'',aliases:'',fields:{},facts:[],status:'verify',updatedAt:Date.now(),history:[{at:Date.now(),text:'Tự tạo khi nhập tài liệu'}]};
+ S.products.push({id,...p});S.db.doc('products/'+id).set(p);return id}
+async function storeDoc({name,text,line,source,url,assetId,driveId,driveModified,status,error,prev}){
+ const c=await classify(name,text||'',line);const productId=findOrCreateProduct(c);
+ const prevDoc=prev||S.docs.find(d=>!d.superseded&&(driveId?d.driveId===driveId:d.fileName===name&&(!c.insurer||d.insurer===c.insurer)));
+ const id=uid(),groupKey=prevDoc?.groupKey||prevDoc?.id||id;
+ const st=status||(!text||text.replace(/\s/g,'').length<80?'verify':'ok');
+ const rec={title:c.title||name.replace(/\.[^.]+$/,''),fileName:name,line:c.line==='BHNT'||c.line==='BHSK'?c.line:(line||'BHSK'),insurer:c.insurer,productId:productId||prevDoc?.productId||'',docType:c.docType,source,url:url||'',assetId:assetId||'',driveId:driveId||'',driveModified:driveModified||'',status:st,error:error||(st==='verify'?'Nội dung đọc được rất ít (có thể là file scan/ảnh) – cần kiểm tra':''),version:(prevDoc?.version||0)+1,groupKey,hash:hash(text||''),at:Date.now()};
+ await S.db.doc('docs/'+id).set(rec);if(text)await S.db.doc('texts/'+id).set({text:text.slice(0,180000)});S.texts[id]=text||'';
+ if(prevDoc)await S.db.doc('docs/'+prevDoc.id).update({superseded:true});
+ S.docs.push({id,...rec});
+ if(S.config.autoExtract!==false&&text&&st==='ok'&&rec.productId){try{await extractDoc(id)}catch(e){}}
+ return {id,rec,updated:!!prevDoc}}
+async function extractDoc(id){const d=S.docs.find(x=>x.id===id);if(!d)throw new Error('Không thấy tài liệu');await loadTexts();const text=S.texts[id];if(!text)throw new Error('Tài liệu chưa có nội dung đọc được');
+ const sample=await use('sample');if(!sample)throw new Error('AI chưa khả dụng');
+ let pid=d.productId;if(!pid){const c=await classify(d.fileName,text,d.line);pid=findOrCreateProduct(c);if(!pid)throw new Error('Chưa xác định được sản phẩm – hãy gán sản phẩm cho tài liệu');await save('docs/'+id,{productId:pid},true)}
+ const p=S.products.find(x=>x.id===pid);
+ const v=await sample.json(`Bạn trích xuất dữ liệu sản phẩm bảo hiểm "${p.name}" của ${p.insurer} từ tài liệu dưới đây. CHỈ lấy thông tin có trong tài liệu và thuộc đúng sản phẩm này; không suy đoán, không dùng kiến thức ngoài.
+Trả về JSON: {"fields":{"inpatient":{"v":number,"q":""},"waiting":{"v":number,"q":""},"copay":{"v":number,"q":""},"minAgeDays":{"v":number,"q":""},"maxAge":{"v":number,"q":""},"maternity":{"v":boolean,"q":""},"outpatient":{"v":boolean,"q":""},"dental":{"v":boolean,"q":""}},"facts":[{"tab":"","text":"","q":""}]}
+- Bỏ hẳn field nào tài liệu không nêu. inpatient = giới hạn nội trú cao nhất theo triệu đồng/năm; waiting = số ngày chờ bệnh thông thường; copay = % đồng chi trả cơ bản (0 nếu ghi rõ không đồng chi trả); minAgeDays = tuổi tham gia nhỏ nhất quy ra ngày (1 tuổi = 365); maxAge = tuổi tham gia lớn nhất.
+- q = câu trích NGUYÊN VĂN ngắn (dưới 160 ký tự) trong tài liệu làm căn cứ.
+- facts: 3–25 ý ngắn, tab thuộc: ${FACT_TABS.join(', ')}.
+TÀI LIỆU "${d.title}":
+${text.slice(0,60000)}`,{modelTier:'default'});
+ const nt=norm(text).replace(/\s+/g,' '),ok=q=>!q||nt.includes(norm(q).replace(/\s+/g,' ').slice(0,50));
+ const fields={...(p.fields||{})};for(const[k,x]of Object.entries(v?.fields||{})){if(x&&x.v!==undefined&&x.v!==null&&FIELDS.some(f=>f[0]===k)&&ok(x.q))fields[k]={v:x.v,doc:id,q:String(x.q||'').slice(0,200)}}
+ const grp=S.docs.filter(x=>x.groupKey===d.groupKey).map(x=>x.id);
+ const facts=[...(p.facts||[]).filter(f=>!grp.includes(f.doc)),...(v?.facts||[]).filter(f=>FACT_TABS.includes(f.tab)&&f.text).map(f=>({tab:f.tab,text:String(f.text).slice(0,600),q:String(f.q||'').slice(0,200),doc:id,...(ok(f.q)?{}:{unverified:true})}))];
+ await save('products/'+pid,{fields,facts,status:'verify',updatedAt:Date.now(),history:[...(p.history||[]),{at:Date.now(),text:'AI trích xuất từ '+d.title}]},true)}
+async function ingestFiles(files){if(!guard()||!files.length)return;const log=$('#upLog');if(log){log.hidden=false;log.textContent=''}const w=t=>{if(log){log.textContent+=t+'\n';log.scrollTop=1e9}};
+ const assets=await use('assets');const line=$('#upL')?.value||'';
+ for(const f of files){w('• '+f.name+': đang đọc…');try{const r=await extractLocal(f);let assetId='';
+  if(assets&&(f.type.startsWith('image/')||f.type==='application/pdf'||/\.(txt|csv|md|json)$/i.test(f.name))){try{assetId=(await assets.upload(f)).id}catch(e){w('  (không lưu được file gốc: '+(e.message||e)+')')}}
+  if(r.image){await storePoster({blob:f,assetId,name:f.name,ocr:r.text});w('  → nhận diện là ảnh/poster, đã đưa vào hàng chờ duyệt ở Thư viện Poster');continue}
+  const s=await storeDoc({name:f.name,text:r.text,line,source:'upload',assetId,status:r.partial?'verify':undefined,error:r.partial?'Bản scan dài, mới OCR 8 trang đầu':undefined});w(`  → ${s.updated?'cập nhật phiên bản v'+s.rec.version:'thêm mới'} · ${s.rec.insurer||'chưa rõ hãng'} · ${s.rec.docType} · ${s.rec.status==='ok'?'đọc thành công':'chờ xác minh'}`)}
+ catch(e){w('  ✗ lỗi: '+(e.message||e))}}
+ w('Hoàn tất.');toast('Đã xử lý '+files.length+' file');refresh()}
+async function addLink(u){if(!guard())return;const id=(u.match(/\/d\/([-\w]{20,})/)||u.match(/[?&]id=([-\w]{20,})/)||[])[1];
+ if(/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(u)){toast('Đây là link thư mục – hãy cấu hình ở Data Sync Center để đồng bộ tự động');location.hash='sync';return}
+ if(id){const mcp=await use('mcp');if(!mcp)return toast('Chưa kết nối Google Drive trong trình duyệt này',1);
+  try{const meta=payloadOf(await mcp.callTool('Google Drive','get_file_metadata',{fileId:id,excludeContentSnippets:true}));const f=normFile(meta.file||meta)||{id};f.id=f.id||id;const r=await ingestDrive(mcp,f,'');toast(r==='error'?'Không đọc được file Drive':'Đã thêm tài liệu từ Drive',r==='error')}catch(e){toast('Lỗi đọc Drive: '+(e.message||e),1)}return}
+ if(!/^https:\/\//.test(u))return toast('Link phải bắt đầu bằng https://',1);
+ const rid=uid();await S.db.doc('docs/'+rid).set({title:u.replace(/^https:\/\//,'').slice(0,80),fileName:u,line:'BHSK',insurer:'',productId:'',docType:'Khác',source:'link',url:u,status:'verify',error:'Link ngoài Google Drive: hệ thống không tự đọc được nội dung, chỉ lưu đường dẫn',version:1,at:Date.now()});toast('Đã lưu link – chờ xác minh')}
+
+/* ---------- ĐỒNG BỘ GOOGLE DRIVE ---------- */
+function payloadOf(res){if(res==null)return {};if(res.payload!==undefined&&res.payload!==null){const p=res.payload;if(typeof p==='string'){try{return JSON.parse(p)}catch(e){return {text:p}}}return p}
+ const blocks=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text);if(blocks.length===1){try{return JSON.parse(blocks[0])}catch(e){return {text:blocks[0]}}}return {items:blocks.map(b=>{try{return JSON.parse(b)}catch(e){return {text:b}}})}}
+function normFile(f){if(!f||typeof f!=='object')return null;const id=f.id||f.fileId||f.file_id;if(!id)return null;return {id,name:f.title||f.name||f.fileName||id,mime:f.mimeType||f.mime_type||'',modified:f.modifiedTime||f.modified_time||f.updateTime||'',url:safeUrl(f.url||f.webViewLink||f.viewUrl||f.alternateLink)||`https://drive.google.com/file/d/${id}/view`}}
+function textOf(p){if(typeof p==='string')return p;if(!p)return '';for(const k of ['content','text','fileContent','body','markdown'])if(typeof p[k]==='string')return p[k];if(p.items)return p.items.map(textOf).join('\n');return ''}
+const folderIds=s=>[...new Set(String(s||'').split(/[\s,]+/).map(folderId).filter(Boolean))];
+function folderId(u){u=(u||'').trim();return (u.match(/folders\/([-\w]{10,})/)||u.match(/[?&]id=([-\w]{10,})/)||[])[1]||(/^[-\w]{10,}$/.test(u)?u:'')}
+async function listDrive(mcp,fid){const out=[];let tok;for(let i=0;i<30;i++){const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${fid}' in ancestors and trashed = false`,pageSize:100,excludeContentSnippets:true,...(tok?{pageToken:tok}:{})}));
+ const arr=p.files||p.items||p.results||(Array.isArray(p)?p:[]);arr.map(x=>normFile(x.file||x)).filter(Boolean).forEach(f=>out.push(f));tok=p.nextPageToken||p.next_page_token;if(!tok||!arr.length)break}return out}
+function b64Blob(b64,type){const s=atob(b64.replace(/^data:[^,]+,/,'')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type})}
+async function ingestDrive(mcp,f,line,prev){try{
+ if(/^image\//.test(f.mime)){const p=payloadOf(await mcp.callTool('Google Drive','download_file_content',{fileId:f.id}));const b64=p.content||p.data||p.base64||textOf(p);const blob=b64Blob(b64,f.mime);const assets=await use('assets');const a=assets?await assets.upload(blob):null;
+  let ocr='';try{ocr=textOf(payloadOf(await mcp.callTool('Google Drive','read_file_content',{fileId:f.id})))}catch(e){}
+  await storePoster({blob,assetId:a?.id||'',name:f.name,ocr,driveId:f.id,driveModified:f.modified,url:f.url,line,auto:true});return 'poster'}
+ const text=textOf(payloadOf(await mcp.callTool('Google Drive','read_file_content',{fileId:f.id})));
+ const r=await storeDoc({name:f.name,text,line,source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,prev});return r.rec.status==='ok'?(r.updated?'updated':'added'):'verify'}
+ catch(e){const old=prev||S.docs.find(d=>d.driveId===f.id&&!d.superseded);const id=old?.status==='error'?old.id:uid();
+  await S.db.doc('docs/'+id).set({...(old?.status==='error'?Object.fromEntries(Object.entries(old).filter(([k])=>k!=='id')):{title:f.name,fileName:f.name,line:line||'BHSK',insurer:'',productId:'',docType:'Khác',version:(old?.version||0)+1}),source:'drive',url:f.url,driveId:f.id,driveModified:'',status:'error',error:String(e.message||e).slice(0,300),at:Date.now()});return 'error'}}
+async function syncNow(onlyFailed){if(!guard())return;if(S.syncing)return;const mcp=await use('mcp');
+ const box=$('#syncLog'),w=t=>{S.syncLog.push(t);if(box){box.hidden=false;box.textContent=S.syncLog.join('\n');box.scrollTop=1e9}};S.syncLog=[];
+ if(!mcp){w('✗ Không dùng được connector Google Drive trong trình duyệt này.');toast('Chưa kết nối Google Drive',1);return}
+ const fl=S.config.folders||{};if(!fl.BHSK&&!fl.BHNT){toast('Chưa cấu hình thư mục Drive',1);return}
+ S.syncing=true;drawSyncBtns();const st={added:0,updated:0,ok:0,failed:0,pending:0,skipped:0,poster:0};w(`Bắt đầu ${onlyFailed?'đồng bộ lại file lỗi':'đồng bộ'} lúc ${today()}`);
+ try{for(const line of ['BHSK','BHNT'])for(const fid of folderIds(fl[line])){w(`Quét thư mục ${line} (${fid.slice(0,8)}…)…`);let files;
+  try{files=await listDrive(mcp,fid)}catch(e){w(`✗ Không đọc được thư mục ${line}: ${e.message||e}`);st.failed++;continue}
+  files=files.filter(f=>!/folder|shortcut/.test(f.mime));w(`  ${files.length} file trong thư mục`);
+  for(const f of files){const ex=S.docs.find(d=>d.driveId===f.id&&!d.superseded)||S.posters.find(p=>p.driveId===f.id&&!p.superseded);
+   if(onlyFailed){if(!ex||ex.status!=='error')continue}else if(ex&&ex.driveModified&&ex.driveModified===f.modified&&ex.status!=='error'){st.skipped++;continue}
+   if(/^(video|audio)\//.test(f.mime)){if(!ex){const vid=uid();await S.db.doc('docs/'+vid).set({title:f.name.replace(/\.[^.]+$/,''),fileName:f.name,line,insurer:insurers().find(i=>norm(f.name).includes(norm(i)))||'',productId:'',docType:'Tài liệu đào tạo',source:'drive',url:f.url,driveId:f.id,driveModified:f.modified,status:'ok',error:'',note:'Video: chỉ lưu tên và link, không đọc nội dung',version:1,at:Date.now()});st.added++;st.ok++;w(`  • ${f.name}: video – lưu link`)}else st.skipped++;continue}
+   w(`  • ${f.name}…`);const r=await ingestDrive(mcp,f,line,ex&&!onlyFailed&&ex.status!=='error'&&ex.fileName?ex:undefined);
+   if(r==='error'){st.failed++;w('    ✗ lỗi')}else{st.ok++;if(r==='updated')st.updated++;else if(r==='verify')st.pending++;else if(r==='poster')st.poster++;else st.added++;w('    ✓ '+({added:'thêm mới',updated:'cập nhật phiên bản',verify:'đã nhập, chờ xác minh',poster:'poster – chờ duyệt'}[r]))}}}
+  const lid=uid(),rec={at:Date.now(),source:'Google Drive',added:st.added+st.poster,updated:st.updated,ok:st.ok,failed:st.failed,pending:st.pending,skipped:st.skipped,note:onlyFailed?'Thử lại file lỗi':''};await S.db.doc('sync/'+lid).set(rec);await save('config/main',{...S.config,lastSync:Date.now()});
+  w(`Hoàn tất: ${st.added+st.poster} mới, ${st.updated} cập nhật, ${st.ok} thành công, ${st.failed} lỗi, ${st.pending} chờ xác minh, ${st.skipped} không đổi.`);toast(st.failed?`Đồng bộ xong, có ${st.failed} lỗi`:'Đồng bộ hoàn tất',st.failed>0)}
+ catch(e){w('✗ '+(e.message||e));toast('Đồng bộ lỗi: '+(e.message||e),1)}
+ S.syncing=false;refresh()}
+async function testConn(){const box=$('#syncLog');const w=t=>{if(box){box.hidden=false;box.textContent+=t+'\n'}};if(box)box.textContent='';
+ w('Claude Project “BHSK rời”: không có API/connector → không kết nối được.');w('Claude Project “BHNT”: không có API/connector → không kết nối được.');
+ const mcp=await use('mcp');if(!mcp){w('Google Drive: connector chưa sẵn sàng trong trình duyệt này.');return}
+ for(const line of ['BHSK','BHNT']){const ids=folderIds(S.config.folders?.[line]);if(!ids.length)w(`Drive ${line}: chưa cấu hình thư mục.`);for(const fid of ids)
+  try{const p=payloadOf(await mcp.callTool('Google Drive','search_files',{query:`'${fid}' in ancestors and trashed = false`,pageSize:5,excludeContentSnippets:true}));const n=(p.files||p.items||p.results||[]).length;w(`Drive ${line} (${fid.slice(0,8)}…): kết nối tốt, thấy ${n}${n===5?'+':''} file.`)}catch(e){w(`Drive ${line}: lỗi – ${e.code||''} ${e.message||e}`)}}}
+function drawSyncBtns(){const b=$('#sNow');if(b){b.disabled=S.syncing;b.textContent=S.syncing?'Đang đồng bộ…':'Đồng bộ ngay'}}
+function vSync(){const d=D(),last=d.logs[0]||{},docs=liveDocs(),fl=S.config.folders||{};
+ page(`<div class="wrap grid">
+ <div class="row between"><div><h1>Data Sync Center</h1><p class="muted" style="margin:6px 0 0">Trung tâm đồng bộ dữ liệu · nguồn → hệ thống tra cứu</p></div>
+  <div class="row own"><button class="pri" id="sNow">Đồng bộ ngay</button><button id="sTest">Kiểm tra kết nối</button><button class="ghost" id="sRetry">Thử đồng bộ lại các file lỗi</button><a href="#synchist"><button class="ghost" type="button" id="sHist">Xem lịch sử đồng bộ</button></a></div></div>
+ <div class="kpis">
+  <div class="kpi"><b style="font-size:18px;padding:6px 0">${last.at?fdate(last.at):'Chưa có'}</b><span>Đồng bộ gần nhất</span></div>
+  <div class="kpi good"><b>${last.added??0}</b><span>File mới được thêm</span></div><div class="kpi"><b>${last.updated??0}</b><span>File được cập nhật</span></div>
+  <div class="kpi good"><b>${last.ok??0}</b><span>Xử lý thành công</span></div><div class="kpi bad"><b>${docs.filter(x=>x.status==='error').length}</b><span>File lỗi</span></div>
+  <div class="kpi warn"><b>${docs.filter(x=>x.status==='verify').length}</b><span>Tài liệu chờ xác minh</span></div></div>
+ <div class="two"><div class="card"><h3>Trạng thái kết nối</h3>${srcStatus()}
+  <div class="logbox" id="syncLog" style="margin-top:14px" ${S.syncLog.length?'':'hidden'}>${esc(S.syncLog.join('\n'))}</div></div>
+  <div class="card grid own" style="align-content:start"><h3>Thư mục Google Drive nguồn</h3>
+   <label class="f">Thư mục BHSK rời (mỗi dòng một link thư mục)<textarea id="fB" rows="3" placeholder="https://drive.google.com/drive/folders/…">${esc(fl.BHSK||'')}</textarea></label>
+   <label class="f">Thư mục BHNT (mỗi dòng một link thư mục)<textarea id="fN" rows="3" placeholder="https://drive.google.com/drive/folders/…">${esc(fl.BHNT||'')}</textarea></label>
+   <label class="f">Tự kiểm tra thay đổi khi chị mở ứng dụng, mỗi<select id="fInt">${[[0,'Tắt'],[15,'15 phút'],[30,'30 phút'],[60,'60 phút']].map(([v,t])=>`<option value="${v}" ${+S.config.interval===v?'selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="ck"><input type="checkbox" id="fAx" ${S.config.autoExtract!==false?'checked':''}>Tự động AI trích xuất hồ sơ sản phẩm sau khi nhập</label>
+   <button class="pri" id="fSave">Lưu cấu hình</button></div>
+  <div class="card vonly"><h3>Quyền của chị</h3><p class="muted">Chỉ chủ sở hữu được cấu hình và chạy đồng bộ. Tài khoản tra cứu xem được trạng thái và kết quả.</p></div></div>
+ <div class="card"><h3>Cơ chế đồng bộ đang dùng</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:12px">${[['Thả file vào thư mục Drive','Chị (hoặc team) thả PDF, Word, Excel, PowerPoint, ảnh, poster vào thư mục BHSK rời hoặc BHNT.'],['Phát hiện thay đổi','Hệ thống so ngày sửa của từng file với lần trước: chỉ xử lý file mới hoặc đã sửa, bỏ qua file không đổi.'],['Đọc và phân loại','Đọc nội dung qua connector Drive, AI nhận diện hãng, sản phẩm, loại tài liệu; ảnh đưa vào Thư viện Poster.'],['Cập nhật và lưu vết','Ghi vào cơ sở dữ liệu, chỉ mục tìm kiếm và trợ lý AI; bản cũ giữ lại để đối chiếu; ghi nhật ký và báo kết quả.']].map(([t,s],i)=>`<div style="border-top:4px solid ${i===3?'var(--y2)':'var(--g)'};padding-top:10px"><b>${i+1}. ${t}</b><div class="small muted" style="margin-top:4px">${s}</div></div>`).join('')}</div>
+  <div class="banner" style="margin-top:16px"><span><b>Nói rõ để chị nắm:</b> bản này tự quét Drive khi chị mở ứng dụng (theo chu kỳ đã chọn) hoặc khi bấm “Đồng bộ ngay”; nó không chạy ngầm khi không ai mở. Claude Projects chưa có API nên không thể theo dõi trực tiếp. Giai đoạn 2 có thể thêm lịch quét ngầm hằng ngày bằng tác vụ định kỳ của Claude.</span></div></div>
+ <div class="card" id="synchist"><h3>Lịch sử đồng bộ</h3>${d.logs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Thời điểm</th><th>Nguồn</th><th>Mới</th><th>Cập nhật</th><th>Thành công</th><th>Lỗi</th><th>Chờ xác minh</th><th>Không đổi</th><th>Ghi chú</th></tr></thead><tbody>${d.logs.map(l=>`<tr><td>${fdate(l.at)}</td><td>${esc(l.source)}</td><td>${l.added}</td><td>${l.updated}</td><td>${l.ok}</td><td>${l.failed?`<b style="color:var(--red)">${l.failed}</b>`:0}</td><td>${l.pending}</td><td>${l.skipped??''}</td><td>${esc(l.note||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Chưa có lần đồng bộ nào.</p>'}
+  ${docs.filter(x=>x.status==='error').length?`<h3 style="margin-top:16px">File lỗi</h3>${docTable(docs.filter(x=>x.status==='error'))}`:''}</div></div>`);
+ drawSyncBtns();bindCommon();bindDocTable();
+ const on=(i,f)=>{const e=$('#'+i);if(e)e.onclick=f};on('sNow',()=>syncNow(false));on('sRetry',()=>syncNow(true));on('sTest',testConn);
+ on('sHist',e=>{e?.preventDefault?.();$('#synchist').scrollIntoView({behavior:'smooth'})});
+ on('fSave',async()=>{if(!guard())return;const B=$('#fB').value.trim(),N=$('#fN').value.trim();if(B&&!folderIds(B).length||N&&!folderIds(N).length)return toast('Link thư mục chưa đúng',1);
+  S.config={...S.config,folders:{BHSK:B,BHNT:N},interval:+$('#fInt').value,autoExtract:$('#fAx').checked};await save('config/main',S.config);toast('Đã lưu cấu hình đồng bộ');schedule()})}
+let timer;function schedule(){clearInterval(timer);if(!S.owner||!S.db||!+S.config.interval)return;const run=()=>{if(!S.syncing&&Date.now()-(S.config.lastSync||0)>S.config.interval*6e4&&(S.config.folders?.BHSK||S.config.folders?.BHNT))syncNow(false)};timer=setInterval(run,6e4);setTimeout(run,8000)}
+
+/* ---------- POSTER ---------- */
+async function storePoster({blob,assetId,name,ocr,driveId,driveModified,url,line,auto}){
+ let g={line:line||'',insurer:'',product:'',kind:'',title:name.replace(/\.[^.]+$/,'')};const sample=await use('sample');
+ if(sample){try{const lim=await sample.limits?.();const v=await sample.json(`Đây là poster/ảnh truyền thông bảo hiểm. Trả về JSON {"line":"BHSK|BHNT","insurer":"","product":"","kind":"","title":"","ocr":""}. kind là một trong: ${[...new Set([...PKINDS.BHSK,...PKINDS.BHNT])].join(' | ')}. ocr = toàn bộ chữ trên ảnh. Chỉ ghi hãng/sản phẩm khi thấy trên ảnh. Hãng thường gặp: ${insurers().join(', ')}. Sản phẩm đã có: ${S.products.map(p=>p.insurer+' – '+p.name).join('; ').slice(0,1500)}.${ocr?'\nChữ đã đọc sẵn: '+ocr.slice(0,2000):''}\nTên file: ${name}`,{...(lim?.images&&blob?{images:[blob]}:{}),modelTier:'quick'});g={...g,...Object.fromEntries(Object.entries(v||{}).filter(([k,x])=>typeof x==='string'&&x))}}catch(e){}}
+ const pid=S.products.find(p=>norm(p.name)===norm(g.product)&&(!g.insurer||norm(p.insurer)===norm(g.insurer)))?.id||'';
+ const item={qid:uid(),assetId,url:url||'',name,driveId:driveId||'',driveModified:driveModified||'',line:g.line==='BHNT'?'BHNT':(g.line==='BHSK'?'BHSK':line||'BHSK'),insurer:g.insurer,productId:pid,productGuess:g.product,kind:g.kind,title:g.title,ocr:(g.ocr||ocr||'').slice(0,4000),auto};
+ if(auto&&pid){await commitPoster(item)}else{S.queue.push(item);await S.db.doc('pqueue/'+item.qid).set(item)}}
+async function commitPoster(it){const same=S.posters.filter(p=>!p.superseded&&(it.driveId?p.driveId===it.driveId:p.productId===it.productId&&p.kind===it.kind&&norm(p.title)===norm(it.title)));
+ const id=uid(),rec={title:it.title,line:it.line,insurer:it.insurer,productId:it.productId,kind:it.kind,assetId:it.assetId,url:it.url,ocr:it.ocr,driveId:it.driveId,driveModified:it.driveModified,fileName:it.name,version:(same[0]?.version||0)+1,at:Date.now()};
+ await S.db.doc('posters/'+id).set(rec);for(const s of same)await S.db.doc('posters/'+s.id).update({superseded:true});if(it.qid)await S.db.doc('pqueue/'+it.qid).delete().catch(()=>{});S.queue=S.queue.filter(q=>q.qid!==it.qid)}
+function posterTree(list){const t={};for(const p of list){const pn=prod(p.productId)?.name||'Chưa gán sản phẩm';((t[p.line]??={})[p.insurer||'Chưa rõ hãng']??={})[pn]??=0;t[p.line][p.insurer||'Chưa rõ hãng'][pn]++}
+ return ['BHSK','BHNT'].map(l=>`<details open><summary><b>${l==='BHSK'?'BHSK':'BHNT'}</b></summary>${Object.entries(t[l]||{}).map(([i,ps])=>`<details open><summary>${esc(i)}</summary>${Object.entries(ps).map(([pn,n])=>`<a href="#" data-sel="${esc(l+'|'+i+'|'+pn)}" class="${S.pSel===l+'|'+i+'|'+pn?'on':''}">${esc(pn)} (${n})</a>`).join('')}</details>`).join('')||'<div class="small muted" style="padding:4px 14px">Chưa có</div>'}</details>`).join('')}
+function vPost(){const list=D().posters.filter(p=>!p.superseded||S.pOld);
+ page(`<div class="wrap grid"><div class="row between"><h1>Thư viện Poster</h1><input id="pq" placeholder="Tìm poster bằng từ khóa, chữ trên ảnh…" style="max-width:360px" value="${esc(S.pq||'')}"></div>
+ <div class="card own grid"><div class="drop" id="pdrop"><b>Kéo thả nhiều ảnh poster vào đây</b><div class="small muted">AI đọc chữ trên ảnh (OCR), nhận diện hãng – sản phẩm, đề xuất thư mục. Chị kiểm tra rồi mới lưu. Ảnh gốc giữ nguyên chất lượng.</div><button class="pri" id="ppick" style="margin-top:10px">Chọn ảnh</button></div><div id="pqueue"></div></div>
+ <div class="side2"><div class="card tree"><a href="#" data-sel="" class="${S.pSel?'':'on'}"><b>Tất cả poster</b> (${list.length})</a>${posterTree(list)}<label class="ck small"><input type="checkbox" id="pold" ${S.pOld?'checked':''}>Hiện cả phiên bản cũ</label></div>
+ <div><div class="row" id="pkinds" style="margin-bottom:12px"></div><div class="pgrid" id="pg"></div></div></div></div>`);
+ const draw=()=>{const nq=norm(S.pq||'').split(/\s+/).filter(Boolean);const [l,i,pn]=(S.pSel||'').split('|');
+  const rows=list.filter(p=>(!S.pSel||p.line===l&&(p.insurer||'Chưa rõ hãng')===i&&(prod(p.productId)?.name||'Chưa gán sản phẩm')===pn)&&(!S.pKind||p.kind===S.pKind)&&(!nq.length||nq.every(t=>norm([p.title,p.insurer,p.kind,p.ocr,prod(p.productId)?.name].join(' ')).includes(t)))).sort((a,b)=>b.at-a.at);
+  const kinds=l?PKINDS[l]:[...new Set([...PKINDS.BHSK,...PKINDS.BHNT])];
+  $('#pkinds').innerHTML=`<div class="seg">${['',...kinds].map(k=>`<button type="button" data-k="${esc(k)}" class="${(S.pKind||'')===k?'on':''}">${k||'Mọi loại'}</button>`).join('')}</div>`;
+  $$('#pkinds button').forEach(b=>b.onclick=()=>{S.pKind=b.dataset.k;draw()});
+  $('#pg').innerHTML=rows.length?rows.map(ptile).join(''):'<div class="card empty" style="grid-column:1/-1"><b>Chưa có poster</b>Chủ sở hữu kéo thả ảnh hoặc thả vào thư mục Drive để đồng bộ.</div>';bindCommon()};
+ draw();drawQueue();
+ $('#pq').oninput=e=>{S.pq=e.target.value;draw()};$('#pold').onchange=e=>{S.pOld=e.target.checked;vPost()};
+ $$('[data-sel]').forEach(a=>a.onclick=e=>{e.preventDefault();S.pSel=a.dataset.sel;S.pKind='';$$('[data-sel]').forEach(x=>x.classList.toggle('on',x===a));draw()});
+ const dz=$('#pdrop');$('#ppick').onclick=()=>$('#posterIn').click();dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
+ dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');uploadPosters([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')))}}
+$('#posterIn').onchange=e=>{uploadPosters([...e.target.files]);e.target.value=''};
+async function uploadPosters(files){if(!guard()||!files.length)return;const assets=await use('assets');if(!assets)return toast('Không có quyền tải ảnh lên',1);
+ toast(`Đang xử lý ${files.length} ảnh…`);for(const f of files){try{const a=await assets.upload(f);await storePoster({blob:f,assetId:a.id,name:f.name,ocr:''});drawQueue()}catch(e){toast(f.name+': '+(e.message||e),1)}}toast('Ảnh đã vào hàng chờ duyệt')}
+function drawQueue(){const h=$('#pqueue');if(!h)return;const q=S.queue;
+ h.innerHTML=q.length?`<h3>Chờ duyệt (${q.length})</h3>`+q.map(it=>`<div class="rq" data-q="${esc(it.qid)}"><img src="${esc(it.assetId?'/_blob/'+it.assetId:'')}" alt=""><div class="grid" style="gap:8px"><div class="filters">
+ <label class="f">Tiêu đề<input data-f="title" value="${esc(it.title)}"></label><label class="f">Nghiệp vụ<select data-f="line"><option value="BHSK">BHSK</option><option value="BHNT" ${it.line==='BHNT'?'selected':''}>BHNT</option></select></label>
+ <label class="f">Hãng<input data-f="insurer" value="${esc(it.insurer)}" list="insL3"></label>
+ <label class="f">Sản phẩm${it.productGuess&&!it.productId?` <span class="badge y">AI đọc: ${esc(it.productGuess)}</span>`:''}<select data-f="productId"><option value="">Chưa gán</option>${S.products.map(p=>`<option value="${esc(p.id)}" ${it.productId===p.id?'selected':''}>${esc(p.insurer+' – '+p.name)}</option>`).join('')}</select></label>
+ <label class="f">Loại poster<select data-f="kind">${[...new Set([...PKINDS.BHSK,...PKINDS.BHNT])].map(k=>`<option ${it.kind===k?'selected':''}>${k}</option>`).join('')}</select></label></div>
+ <details><summary class="small">Chữ AI đọc được (OCR)</summary><textarea data-f="ocr" rows="4">${esc(it.ocr)}</textarea></details>
+ <div class="row"><button class="pri sm" data-ok>Lưu vào thư viện</button><button class="ghost sm" data-no>Bỏ khỏi hàng chờ</button></div></div></div>`).join('')+`<datalist id="insL3">${insurers().map(i=>`<option value="${esc(i)}">`).join('')}</datalist>`:'';
+ $$('.rq').forEach(r=>{const it=q.find(x=>x.qid===r.dataset.q);r.querySelector('[data-ok]').onclick=async()=>{r.querySelectorAll('[data-f]').forEach(e=>it[e.dataset.f]=e.value);if(!it.insurer&&it.productId)it.insurer=prod(it.productId)?.insurer||'';await commitPoster(it);toast('Đã lưu poster');vPost()};
+  r.querySelector('[data-no]').onclick=async()=>{S.queue=S.queue.filter(x=>x!==it);await S.db.doc('pqueue/'+it.qid).delete().catch(()=>{});drawQueue()}})}
+function openPoster(id){const p=D().posters.find(x=>x.id===id);if(!p)return;const u=p.assetId?'/_blob/'+p.assetId:safeUrl(p.url);const vers=D().posters.filter(x=>x.productId===p.productId&&x.kind===p.kind&&norm(x.title)===norm(p.title)).sort((a,b)=>b.version-a.version);
+ modal(`<div class="two"><div><img src="${esc(u)}" alt="${esc(p.title)}" style="width:100%;border-radius:12px"></div><div class="grid" style="align-content:start"><h2>${esc(p.title)}</h2>
+ <div class="mini"><div><span class="small muted">Hãng</span><div>${esc(p.insurer||'—')}</div></div><div><span class="small muted">Sản phẩm</span><div>${prod(p.productId)?`<a href="#product-${esc(p.productId)}" data-close>${esc(prod(p.productId).name)}</a>`:'Chưa gán'}</div></div><div><span class="small muted">Loại</span><div>${esc(p.kind||'—')}</div></div><div><span class="small muted">Phiên bản</span><div>v${p.version||1}${p.superseded?' (cũ)':''}</div></div></div>
+ ${u&&!u.startsWith('data:')?`<a href="${esc(u)}" target="_blank" rel="noopener"><button class="pri">Mở / tải ảnh gốc</button></a>`:'<span class="small muted">Ảnh mẫu minh họa</span>'}
+ ${p.ocr?`<details><summary>Chữ trên ảnh</summary><div class="pre">${esc(p.ocr)}</div></details>`:''}
+ ${vers.length>1?`<div><b>Các phiên bản</b>${vers.map(v=>`<div class="small"><a href="#" data-poster="${esc(v.id)}">v${v.version}</a> · ${fdate(v.at)}</div>`).join('')}</div>`:''}</div></div>`);bindCommon()}
+
+/* ---------- SO SÁNH ---------- */
+function vCmp(){const d=D();S.cl=S.cl||'BHSK';const pool=d.products.filter(p=>p.line===S.cl);S.cmp=S.cmp.filter(id=>pool.some(p=>p.id===id));if(!S.cmp.length)S.cmp=pool.slice(0,3).map(p=>p.id);
+ const sel=S.cmp.map(prod).filter(Boolean);const rowsF=S.cl==='BHSK'?FIELDS:FIELDS.filter(f=>['minAgeDays','maxAge'].includes(f[0]));
+ const maxI=Math.max(1,...sel.map(p=>+p.fields?.inpatient?.v||0));
+ page(`<div class="wrap grid"><h1>So sánh sản phẩm</h1>
+ <div class="card grid"><div class="seg">${[['BHSK','BHSK rời'],['BHNT','BHNT']].map(([k,t])=>`<button data-cl="${k}" class="${S.cl===k?'on':''}">${t}</button>`).join('')}</div>
+  <div class="row">${pool.map(p=>`<label class="ck" style="border:1px solid var(--line);border-radius:10px;padding:0 12px"><input type="checkbox" data-cp="${esc(p.id)}" ${S.cmp.includes(p.id)?'checked':''}>${esc(p.insurer+' – '+p.name)}</label>`).join('')||'<span class="muted">Chưa có sản phẩm.</span>'}</div><span class="small muted">Chọn tối đa 4 sản phẩm.</span></div>
+ ${sel.length?`<div class="card scroll"><table><thead><tr><th>Tiêu chí</th>${sel.map(p=>`<th><a href="#product-${esc(p.id)}">${esc(p.name)}</a><div class="small">${esc(p.insurer)}</div></th>`).join('')}</tr></thead><tbody>
+ ${rowsF.map(([k,t])=>`<tr><td><b>${t}</b></td>${sel.map(p=>`<td>${esc(fval(k,p.fields?.[k]))} ${p.fields?.[k]?citeDoc(p.fields[k].doc,p.fields[k].q):''}</td>`).join('')}</tr>`).join('')}
+ ${FACT_TABS.slice(1).map(tb=>{const has=sel.some(p=>(p.facts||[]).some(f=>f.tab===tb));if(!has)return '';return `<tr><td><b>${TABS.find(x=>x[0]===tb)[1]}</b></td>${sel.map(p=>`<td class="small">${(p.facts||[]).filter(f=>f.tab===tb).slice(0,3).map(f=>esc(f.text)+' '+citeDoc(f.doc,f.q)).join('<br>')||'<span class="muted">Chưa có dữ liệu</span>'}</td>`).join('')}</tr>`}).join('')}
+ <tr><td><b>Trạng thái</b></td>${sel.map(p=>`<td>${statusBadge(p.status)}</td>`).join('')}</tr></tbody></table></div>
+ ${S.cl==='BHSK'&&sel.some(p=>p.fields?.inpatient)?`<div class="card"><h3>Hạn mức nội trú</h3><div class="bars">${sel.map(p=>`<div class="r"><span>${esc(p.name)}</span><div class="bw"><div class="bar" style="width:${(+p.fields?.inpatient?.v||0)/maxI*100}%"></div></div><b>${esc(fval('inpatient',p.fields?.inpatient))}</b></div>`).join('')}</div></div>`:''}
+ <div class="card"><div class="row between"><h3>AI gợi ý tư vấn từ bảng so sánh</h3><button class="pri" id="cAi">Phân tích 3 phương án</button></div><div id="cOut" class="small muted" style="margin-top:8px">AI đề xuất 2–3 phương án theo nhóm khách hàng, chỉ dùng dữ liệu trong bảng.</div></div>`:''}</div>`);
+ $$('[data-cl]').forEach(b=>b.onclick=()=>{S.cl=b.dataset.cl;S.cmp=[];vCmp()});
+ $$('[data-cp]').forEach(c=>c.onchange=()=>{const id=c.dataset.cp;if(c.checked){if(S.cmp.length>=4){c.checked=false;return toast('Tối đa 4 sản phẩm')}S.cmp.push(id)}else S.cmp=S.cmp.filter(x=>x!==id);vCmp()});
+ bindCommon();const b=$('#cAi');if(b)b.onclick=async()=>{const sample=await use('sample');if(!sample)return toast('AI chưa khả dụng',1);b.disabled=true;const out=$('#cOut');out.className='';
+  const src=sel.map(p=>({productId:p.id,label:`${p.insurer} – ${p.name}`,text:corpus().find(c=>c.productId===p.id&&c.kind==='p')?.text||''}));
+  try{const r=await sample(`Dựa CHỈ trên dữ liệu dưới đây, viết 3 phương án tư vấn (Phương án 1, 2, 3) cho 3 nhóm khách hàng khác nhau (ví dụ gia đình có trẻ nhỏ, người trung niên, khách ưu tiên phí thấp). Mỗi phương án: sản phẩm phù hợp, lý do (ghi số nguồn [n]), điểm cần lưu ý khi tư vấn. Cuối cùng 1 dòng kết luận. Nếu thiếu dữ liệu, nói rõ. Tiếng Việt, gạch đầu dòng, dễ hiểu.\n\n${src.map((s,i)=>`[${i+1}] ${s.label}: ${s.text}`).join('\n')}`,{modelTier:S.config.tier||'default',onText:({text})=>{out.innerHTML=md(text,src);bindCommon()}});out.innerHTML=md(r.text,src);bindCommon()}catch(e){out.textContent='Lỗi: '+(e.message||e)}b.disabled=false}}
+
+/* ---------- QUẢN LÝ DỮ LIỆU ---------- */
+function vData(){const d=D(),docs=liveDocs();
+ const dupName={};docs.forEach(x=>{const k=norm(x.fileName||x.title);(dupName[k]??=[]).push(x)});const dupHash={};docs.filter(x=>x.hash&&x.hash!=='0').forEach(x=>(dupHash[x.hash]??=[]).push(x));
+ const dups=[...Object.values(dupName),...Object.values(dupHash)].filter(g=>g.length>1);
+ const insC={};d.products.forEach(p=>insC[p.insurer]=(insC[p.insurer]||0)+1);
+ page(`<div class="wrap grid"><div class="row between"><h1>Quản lý dữ liệu</h1><div class="row own"><button class="pri" id="addP">Thêm sản phẩm</button><button class="ghost" id="exp">Sao chép dữ liệu (JSON)</button></div></div>
+ <div class="kpis"><div class="kpi"><b>${d.products.length}</b><span>Sản phẩm</span></div><div class="kpi warn"><b>${d.products.filter(p=>p.status==='verify').length}</b><span>Hồ sơ chờ xác minh</span></div><div class="kpi"><b>${docs.length}</b><span>Tài liệu hiện hành</span></div><div class="kpi"><b>${d.docs.filter(x=>x.superseded).length}</b><span>Bản cũ lưu đối chiếu</span></div><div class="kpi warn"><b>${dups.length}</b><span>Nhóm nghi trùng lặp</span></div></div>
+ <div class="card"><h3>Danh mục sản phẩm</h3><div class="scroll"><table class="stack"><thead><tr><th>Sản phẩm</th><th>Hãng</th><th>Nghiệp vụ</th><th>Tài liệu</th><th>Ý đã trích</th><th>Trạng thái</th><th class="own"></th></tr></thead><tbody>${d.products.map(p=>`<tr><td><a href="#product-${esc(p.id)}"><b>${esc(p.name)}</b></a></td><td>${esc(p.insurer)}</td><td>${p.line}</td><td>${d.docs.filter(x=>x.productId===p.id&&!x.superseded).length}</td><td>${(p.facts||[]).length}</td><td>${statusBadge(p.status)}</td><td class="own"><div class="row" style="gap:6px">${p.status==='verify'?`<button class="sm pri" data-ap="${esc(p.id)}">Duyệt</button>`:''}<button class="sm ghost" data-dp="${esc(p.id)}">Xóa</button></div></td></tr>`).join('')||'<tr><td colspan="7" class="muted">Chưa có sản phẩm</td></tr>'}</tbody></table></div></div>
+ <div class="two"><div class="card"><h3>Tài liệu trùng lặp hoặc nhiều phiên bản</h3>${dups.length?dups.map(g=>`<div class="fact">${g.map(x=>`<div class="small"><a href="#" data-doc="${esc(x.id)}">${esc(x.title)}</a> · ${esc(x.fileName||'')} · v${x.version||1} · ${fdate(x.at)}</div>`).join('')}</div>`).join(''):'<p class="muted">Không phát hiện tài liệu trùng. Bản thay thế của cùng một file được tự đánh số phiên bản và giữ bản cũ.</p>'}</div>
+ <div class="card"><h3>Hãng bảo hiểm trong hệ thống</h3><p class="small muted">Hãng mới được tự thêm khi nhập tài liệu.</p><div class="bars">${Object.entries(insC).sort((a,b)=>b[1]-a[1]).map(([i,n])=>`<div class="r"><span>${esc(i)}</span><div class="bw"><div class="bar" style="width:${n/Math.max(...Object.values(insC))*100}%"></div></div><b>${n} SP</b></div>`).join('')||'<p class="muted">Chưa có.</p>'}</div></div></div></div>`);
+ bindCommon();const a=$('#addP');if(a)a.onclick=()=>editProduct();
+ $('#exp')&&($('#exp').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({products:d.products,docs:d.docs,posters:d.posters},null,1));toast('Đã sao chép')}catch(e){toast('Trình duyệt chặn sao chép',1)}});
+ $$('[data-ap]').forEach(b=>b.onclick=async()=>{if(!guard())return;await save('products/'+b.dataset.ap,{status:'ok'},true);toast('Đã duyệt')});
+ $$('[data-dp]').forEach(b=>b.onclick=async()=>{if(!guard())return;const p=prod(b.dataset.dp);if(await confirmBox(`Xóa hồ sơ “${p.name}”? Tài liệu gốc vẫn được giữ.`)){await S.db.doc('products/'+p.id).delete();toast('Đã xóa hồ sơ')}})}
+
+/* ---------- NGƯỜI DÙNG ---------- */
+function vUsers(){page(`<div class="wrap grid"><h1>Quản lý người dùng</h1>
+ <div class="card" style="background:var(--gs)"><h3>Bạn đang dùng với vai trò: ${S.owner?'Chủ sở hữu':'Người tra cứu'}</h3><p class="muted" style="margin:6px 0 0">${S.owner?'Chị có toàn quyền cập nhật, đồng bộ, duyệt và xóa dữ liệu.':'Bạn được tra cứu, xem tài liệu, poster và hỏi AI. Mọi thao tác sửa đổi bị khóa ở cả giao diện và cơ sở dữ liệu.'}</p></div>
+ <div class="card scroll"><table><thead><tr><th>Quyền</th><th>Chủ sở hữu (Phương Linh)</th><th>Người có link</th></tr></thead><tbody>
+ ${[['Tra cứu, lọc, so sánh sản phẩm',1,1],['Xem tài liệu gốc, poster, tải ảnh gốc',1,1],['Hỏi AI Insurance Assistant',1,1],['Tải tài liệu, poster lên',1,0],['Cấu hình và chạy đồng bộ Google Drive',1,0],['Sửa, duyệt, xóa hồ sơ sản phẩm',1,0]].map(([t,a,b])=>`<tr><td>${t}</td><td>${a?'<span class="badge">Được</span>':''}</td><td>${b?'<span class="badge">Được</span>':'<span class="badge n">Không</span>'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card"><h3>Cách chia sẻ cho đội ngũ</h3><ol style="margin:8px 0 0;padding-left:20px"><li>Mở ứng dụng trên claude.ai, bấm <b>Share</b> (Chia sẻ).</li><li>Chọn chia sẻ bằng link hoặc mời từng người với quyền <b>Viewer</b> (chỉ xem).</li><li>Người nhận đăng nhập Claude là dùng được ngay; quyền ghi dữ liệu chỉ thuộc tài khoản của chị.</li></ol>
+ <p class="small muted">Danh sách người đã mở ứng dụng xem trong menu Share của claude.ai. Lượt hỏi AI tính vào tài khoản Claude của từng người hỏi.</p></div></div>`)}
+
+/* ---------- CÀI ĐẶT ---------- */
+function vSet(){page(`<div class="wrap grid"><h1>Cài đặt</h1>
+ <div class="card grid"><h3>Thương hiệu</h3><div class="row"><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 2.5 4 6v6c0 5 3.4 8.6 8 9.5 4.6-.9 8-4.5 8-9.5V6z"/></svg></div><div><b>AI Insurance Knowledge Hub – Trung tâm tri thức bảo hiểm</b><div class="muted small">Team Siêu thị Bảo hiểm – Phương Linh Insurance (since 2015)</div></div></div></div>
+ <div class="card grid own"><h3>Trợ lý AI</h3><label class="f">Mức xử lý<select id="sTier"><option value="quick" ${S.config.tier==='quick'?'selected':''}>Nhanh (tiết kiệm)</option><option value="default" ${S.config.tier!=='quick'&&S.config.tier!=='complex'?'selected':''}>Cân bằng</option><option value="complex" ${S.config.tier==='complex'?'selected':''}>Chuyên sâu (chậm hơn)</option></select></label><button class="pri" id="sSave" style="justify-self:start">Lưu</button></div>
+ <div class="card grid"><h3>Hiển thị</h3><label class="ck"><input type="checkbox" id="sDemo" ${S.demo?'checked':''}>Xem bằng dữ liệu mẫu (không ảnh hưởng dữ liệu thật)</label></div>
+ <div class="card"><h3>Lưu trữ và bảo mật</h3><ul class="muted" style="margin:6px 0 0;padding-left:20px"><li>Dữ liệu lưu trong cơ sở dữ liệu của ứng dụng trên claude.ai; chỉ chủ sở hữu ghi được.</li><li>File PDF và ảnh được lưu bản gốc; Word, Excel, PowerPoint lưu nội dung đã trích xuất, file gốc giữ tại Drive.</li><li>Không có thao tác nào tự xóa tài liệu hay poster cũ.</li></ul></div></div>`);
+ $('#sDemo').onchange=e=>{S.forceDemo=e.target.checked;refresh()};const s=$('#sSave');if(s)s.onclick=async()=>{if(!guard())return;S.config.tier=$('#sTier').value;await save('config/main',S.config);toast('Đã lưu')}}
+
+/* ---------- định tuyến ---------- */
+const VIEWS={dashboard:vDash,search:vSearch,library:vLib,posters:vPost,assistant:vAsk,compare:vCmp,sync:vSync,data:vData,users:vUsers,settings:vSet};
+function route(){const h=location.hash.slice(1)||'dashboard';drawNav();document.body.classList.remove('nav');if(h.startsWith('product-'))vProduct(h.slice(8));else if(h==='synchist'){vSync();setTimeout(()=>$('#synchist')?.scrollIntoView(),50)}else(VIEWS[h]||vDash)()}
+function refresh(){const hasReal=S.products.length||S.docs.length||S.posters.length;S.demo=S.forceDemo!==null?S.forceDemo:!hasReal;drawDemo();drawWho();
+ const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#main').contains(a)&&!$('#modal').classList.contains('open')){if(location.hash==='#search')results();return}route()}
+addEventListener('hashchange',route);$('#menuBtn').onclick=()=>document.body.classList.toggle('nav');
+document.addEventListener('click',e=>{if(document.body.classList.contains('nav')&&!e.target.closest('#side')&&!e.target.closest('#menuBtn'))document.body.classList.remove('nav')});
+addEventListener('claude:export',e=>e.detail.setRows('#main',D().products.map(p=>({Hãng:p.insurer,'Sản phẩm':p.name,'Nghiệp vụ':p.line,...Object.fromEntries(FIELDS.map(([k,t])=>[t,fval(k,p.fields?.[k])])),'Trạng thái':p.status}))));
+
+/* ---------- khởi động ---------- */
+refresh();
+(async()=>{const user=await use('user').catch(()=>null);S.owner=(await user?.isOwner?.().catch(()=>false))??false;drawWho();
+ const db=await use('db').catch(()=>null);if(!db){S.loaded=true;refresh();return}S.db=db;let deb;const later=()=>{clearTimeout(deb);deb=setTimeout(refresh,120)};
+ const sub=(col,key,q)=>(q||db.collection(col)).onSnapshot(sn=>{S[key]=sn.docs.map(d=>({...d.data(),id:d.id}));if(key==='logs')S.logs.sort((a,b)=>b.at-a.at);later()},e=>console.warn(col,e));
+ sub('products','products');sub('docs','docs');sub('posters','posters');sub('sync','logs');
+ if(S.owner)db.collection('pqueue').onSnapshot(sn=>{S.queue=sn.docs.map(d=>({...d.data(),qid:d.id}));drawQueue()},()=>{});
+ db.doc('config/main').onSnapshot(sn=>{if(sn.exists){S.config={...S.config,...sn.data()};schedule();later()}},()=>{});
+ S.loaded=true;refresh()})();
+}
+</script>
+</body>
+</html>
